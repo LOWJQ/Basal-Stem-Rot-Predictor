@@ -30,6 +30,12 @@ There is a clear need for an early-warning and predictive system to identify hig
 
 This project provides a full-stack AI system that converts plantation images into actionable insights:
 
+On the dashboard home, users can choose **Upload Image** to analyze an image and
+automatically create a new land, or **Create Land** to name a plantation or block
+before uploading. Uploading from an existing land saves the scan under that land.
+Each scan keeps its own GPS location, allowing images from different parts of a
+plantation. Scan comparisons use images from approximately the same area.
+
 1. Users upload drone images with EXIF metadata
 2. GPS data (longitude, latitude, altitude) is automatically extracted
 3. Detect infected trees using computer vision  

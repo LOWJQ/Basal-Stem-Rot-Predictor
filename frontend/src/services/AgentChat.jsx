@@ -19,7 +19,7 @@ function buildInitialAgentMessage(result, prevScan) {
   const riskPercent = `${(riskScore * 100).toFixed(1)}%`
 
   if (!prevScan) {
-    return `I detected ${infectedCount} infected tree(s) with an overall ${riskBand} risk rating (${riskPercent}). This is the first scan for this land — I've set this as your baseline. What would you like to know?`
+    return `I detected ${infectedCount} infected tree(s) with an overall ${riskBand} risk rating (${riskPercent}). This is the first scan for this area — I've set this as your baseline. What would you like to know?`
   }
 
   const prevScore = Number(prevScan.avg_risk_score ?? 0)
@@ -56,6 +56,7 @@ function buildCurrentScanPayload(result) {
 
   return {
     history_id: result.history_id,
+    land_id: result.land_id,
     title: result.title,
     image_size: result.image_size,
     infected_points: result.infected_points,

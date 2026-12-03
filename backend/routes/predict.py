@@ -9,6 +9,7 @@ import numpy as np
 from flask import Blueprint, jsonify, request
 
 from services.database import get_plot_history
+from services.database import get_land
 from services.database import get_scan
 from services.database import save_scan
 from services.env_interpolation import (
@@ -26,7 +27,7 @@ from services.simulation_frames import (
     DEFAULT_SIMULATION_EXPECTED_FRAMES,
     submit_simulation_frame_render,
 )
-from services.visualization import draw_heatmap
+from services.visualization import draw_heatmap, generate_thumbnail
 
 
 logger = logging.getLogger(__name__)
@@ -91,6 +92,15 @@ def predict():
     temp_path = None
 
     device_id = request.headers.get("X-Device-Id", "unknown")
+    land_id = None
+    if request.method == "POST" and request.form.get("land_id") is not None:
+        try:
+            land_id = int(request.form["land_id"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid land"}), 400
+        land = get_land(land_id)
+        if land is None or land.get("device_id") != device_id:
+            return jsonify({"error": "Land not found"}), 404
 
     lat = request.form.get("lat")
     lon = request.form.get("lon")
@@ -204,6 +214,8 @@ def predict():
             logger.error("draw_heatmap returned None; image processing failed")
             return jsonify({"error": "Failed to process image"}), 400
 
+        thumbnail = generate_thumbnail(output_path)
+
         avg_soil = np.mean([value["soil_moisture"] for value in samples.values()])
         avg_humidity = np.mean([value["humidity"] for value in samples.values()])
         avg_temp = np.mean([value["temperature"] for value in samples.values()])
@@ -282,7 +294,8 @@ def predict():
             device_id=device_id,
             limit=1,
             include_payload=True,
-        )
+            land_id=land_id,
+        ) if land_id is not None else []
         previous_scan = previous_plot_scans[0] if previous_plot_scans else None
 
         response_data["suggested_questions"] = _generate_suggested_questions(
@@ -301,6 +314,8 @@ def predict():
             payload=response_data,
             title=default_title,
             device_id=device_id,
+            thumbnail=thumbnail,
+            land_id=land_id,
         )
 
         scan = get_scan(scan_id)

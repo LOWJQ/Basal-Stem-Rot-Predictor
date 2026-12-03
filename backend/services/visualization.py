@@ -1,3 +1,4 @@
+import base64
 import cv2
 import numpy as np
 import os
@@ -39,6 +40,29 @@ def draw_heatmap_to_bytes(
         return None
 
     return buffer.tobytes()
+
+
+def generate_thumbnail(image_path, max_width=400, max_height=300, quality=60):
+    """Generate a compressed base64 JPEG thumbnail from the heatmap output image."""
+    if not image_path or not os.path.exists(image_path):
+        return None
+    try:
+        img = cv2.imread(image_path)
+        if img is None:
+            return None
+        h, w = img.shape[:2]
+        scale = min(max_width / w, max_height / h)
+        new_w = int(w * scale)
+        new_h = int(h * scale)
+        resized = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
+        encode_params = [cv2.IMWRITE_JPEG_QUALITY, quality]
+        success, buffer = cv2.imencode('.jpg', resized, encode_params)
+        if not success:
+            return None
+        b64 = base64.b64encode(buffer).decode('utf-8')
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        return None
 
 
 def _build_overlay(img, risk_map, current_points, week=None):

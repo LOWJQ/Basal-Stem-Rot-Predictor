@@ -1,5 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fetchHistorySimulationFrames, fetchHistoryReport } from './api'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Download } from 'lucide-react'
+import {
+  fetchHistorySimulationFrames,
+  fetchHistoryReport,
+  getHistoryReportPdfUrl,
+  getHistoryReportExcelUrl,
+} from './api'
 
 function formatRiskHeading(risk) {
   if (!risk) return ['RISK AREA', 'SELECTED']
@@ -328,15 +334,20 @@ function buildExecutiveSummary(result) {
   return 'No infected trees were directly detected. Continue routine monitoring across the scanned area.'
 }
 
-export default function SimpleResultsView({ result, onReportUpdate }) {
-  const heatmapOverlayRef = useRef(null)
-  const cellOverlayRef = useRef(null)
+export default function SimpleResultsView({ result, onReportUpdate, scanActions, scanContext, comparison }) {
+  const cellDetailsRef = useRef(null)
+  const mapVisualRef = useRef(null)
+  const cellContentRef = useRef(null)
+  const [detailsHeight, setDetailsHeight] = useState(0)
+  const cellDetailsId = useId()
   const [selectedCell, setSelectedCell] = useState(null)
   const [selectedWeek, setSelectedWeek] = useState(0)
   const [detailView, setDetailView] = useState('overview')
-  const [isSimulationHelpOpen, setIsSimulationHelpOpen] = useState(false)
-  const [overlayPosition, setOverlayPosition] = useState(null)
-  const [overlayAnchor, setOverlayAnchor] = useState(null)
+  const [loadedMapSize, setLoadedMapSize] = useState(null)
+  const suppliedMapRatio = Number(result?.image_size?.width) / Number(result?.image_size?.height)
+  const mapRatio = loadedMapSize?.src === result.output_image
+    ? loadedMapSize.ratio
+    : (Number.isFinite(suppliedMapRatio) && suppliedMapRatio > 0 ? suppliedMapRatio : 1)
   const [resolvedSimulationFrames, setResolvedSimulationFrames] = useState(() => (
     Array.isArray(result?.simulation_frames) && result.simulation_frames.length
       ? result.simulation_frames
@@ -448,129 +459,37 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
 
   const closeCellTooltip = () => {
     setSelectedCell(null)
-    setOverlayPosition(null)
-    setOverlayAnchor(null)
+    setDetailView('overview')
   }
 
-  const handleSelectCell = (cell, event) => {
+  const handleSelectCell = (cell) => {
     if (selectedCell && selectedCell.x === cell.x && selectedCell.y === cell.y) {
       closeCellTooltip()
       return
     }
 
-    const overlayNode = heatmapOverlayRef.current
-    const cellNode = event?.currentTarget
-    const panelWidth = 320
-    const panelHeight = 260
-    const gap = 12
-
-    if (overlayNode && cellNode) {
-      const overlayRect = overlayNode.getBoundingClientRect()
-      const cellRect = cellNode.getBoundingClientRect()
-      const relativeTop = cellRect.top - overlayRect.top
-      const relativeBottom = cellRect.bottom - overlayRect.top
-      const relativeLeft = cellRect.left - overlayRect.left
-      const relativeRight = cellRect.right - overlayRect.left
-      const cellWidth = cellRect.width
-      const cellHeight = cellRect.height
-
-      const showAbove =
-        relativeBottom > overlayRect.height * 0.55 ||
-        relativeBottom + panelHeight + gap > overlayRect.height
-      const showLeft = cell.x >= 3
-
-      setOverlayPosition({
-        top: showAbove
-          ? Math.max(12, relativeTop - panelHeight - gap)
-        : Math.min(
-          Math.max(12, overlayRect.height - panelHeight - 12),
-          relativeTop + cellHeight
-        ),
-        left: showLeft
-          ? Math.max(
-            12,
-            Math.min(
-              overlayRect.width - panelWidth - 12,
-              relativeLeft - cellWidth
-            )
-          )
-          : Math.min(
-            Math.max(12, overlayRect.width - panelWidth - 12),
-            relativeLeft + cellWidth
-          ),
-      })
-
-      setOverlayAnchor({
-        relativeTop,
-        relativeBottom,
-        relativeLeft,
-        relativeRight,
-        cellWidth,
-        cellHeight,
-        showLeft,
-      })
-    } else {
-      setOverlayPosition(null)
-      setOverlayAnchor(null)
-    }
-
+    setDetailView('overview')
     setSelectedCell(cell)
   }
 
-  useLayoutEffect(() => {
-    const overlayNode = heatmapOverlayRef.current
-    const panelNode = cellOverlayRef.current
+  useEffect(() => {
+    if (!mapVisualRef.current || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(([entry]) => {
+      setDetailsHeight(Math.ceil(entry.contentRect.height))
+    })
+    observer.observe(mapVisualRef.current)
+    return () => observer.disconnect()
+  }, [])
 
-    if (!selectedCell || !overlayAnchor || !overlayNode || !panelNode) {
-      return
+  useEffect(() => {
+    if (cellContentRef.current) cellContentRef.current.scrollTop = 0
+  }, [selectedCell, detailView])
+
+  useEffect(() => {
+    if (selectedCell && window.matchMedia('(max-width: 1080px)').matches) {
+      cellDetailsRef.current?.scrollIntoView({ block: 'start' })
     }
-
-    const overlayRect = overlayNode.getBoundingClientRect()
-    const panelRect = panelNode.getBoundingClientRect()
-    const panelWidth = panelRect.width
-    const panelHeight = panelRect.height
-    const gap = 12
-    const cellHeight = overlayAnchor.cellHeight || 0
-    const showAbove =
-      overlayAnchor.relativeBottom > overlayRect.height * 0.55 ||
-      overlayAnchor.relativeBottom + panelHeight + gap > overlayRect.height
-    const showLeft = overlayAnchor.showLeft
-
-    const nextPosition = {
-      top: showAbove
-        ? Math.max(
-          12,
-          Math.min(
-            overlayRect.height - panelHeight - 12,
-            overlayAnchor.relativeTop - cellHeight
-          )
-        )
-        : Math.min(
-          Math.max(12, overlayRect.height - panelHeight - 12),
-          overlayAnchor.relativeTop + cellHeight
-        ),
-      left: showLeft
-        ? Math.max(
-          12,
-          Math.min(
-            overlayRect.width - panelWidth - 12,
-            overlayAnchor.relativeLeft - panelWidth - gap
-          )
-        )
-        : Math.min(
-          Math.max(12, overlayRect.width - panelWidth - 12),
-          overlayAnchor.relativeRight + gap
-        ),
-    }
-
-    setOverlayPosition((current) => (
-      current &&
-      current.top === nextPosition.top &&
-      current.left === nextPosition.left
-        ? current
-        : nextPosition
-    ))
-  }, [detailView, overlayAnchor, selectedCell])
+  }, [selectedCell])
 
   useEffect(() => {
     closeCellTooltip()
@@ -668,43 +587,39 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
   return (
     <div className="simple-results-layout">
       <div className="simple-results-main">
-        <section className="results-page-intro">
-          <p className="results-page-label">Analysis dashboard</p>
+        <header className="results-page-intro">
           <h1 className="results-title">Field Risk Overview</h1>
           <p className="results-subtitle">
-            Review the detected infections, environmental signals, and recommended actions for this
-            scan.
+            {result.title || 'Plantation scan'}
           </p>
-        </section>
+          <div className="scan-result-actions">
+            {result.history_id && result.report ? (
+              <div className="report-preview-actions">
+                <a className="report-preview-download button-secondary" href={getHistoryReportPdfUrl(result.history_id)}>
+                  <Download size={16} aria-hidden="true" /> Download PDF
+                </a>
+                {Array.isArray(result.heatmap) ? (
+                  <a className="report-preview-download button-secondary" href={getHistoryReportExcelUrl(result.history_id)}>
+                    <Download size={16} aria-hidden="true" /> Download Excel
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+            {scanActions}
+          </div>
+        </header>
+
+        {scanContext}
 
         <section className={`results-summary-banner severity-${summaryTone}`}>
           <div className="results-summary-banner-content">
-            <span className="results-summary-banner-label">Summary</span>
             <strong>{executiveSummary}</strong>
             <p>{summaryAction}</p>
           </div>
         </section>
 
         <section className="results-section">
-          <div className="results-metric-grid">
-            {metricCards.map((card) => (
-              <article key={card.key} className="results-metric-card">
-                <div className="results-metric-card-top">
-                  <span className="results-metric-label">{card.label}</span>
-                  <span className={`results-metric-badge tone-${card.tone}`}>{card.status}</span>
-                </div>
-                <div className="results-metric-value">{card.value}</div>
-                <p className="results-metric-description">{card.description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="results-section">
           <h2 className="results-section-title">Infection Risk Map</h2>
-
-          <div className="simple-results-heatmap-stack">
-            <div className="simple-results-heatmap-visual">
               <div className="results-map-legend" aria-label="Heatmap legend">
                 <div className="results-map-legend-items">
                   <span className="results-map-legend-item">
@@ -726,11 +641,21 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
                 </div>
               </div>
 
-              <div className="results-image-block interactive" ref={heatmapOverlayRef}>
+          <div className="simple-results-heatmap-stack scan-media-grid" style={{ '--risk-map-ratio': mapRatio }}>
+            <div className="simple-results-heatmap-visual" ref={mapVisualRef}>
+              <div className="results-image-block interactive risk-map-image">
                 <img
                   src={result.output_image}
-                  alt="Generated heatmap"
+                  alt="Drone image with infection risk zones marked in red, amber, and green"
                   className="results-image"
+                  width={result.image_size?.width}
+                  height={result.image_size?.height}
+                  onLoad={(event) => {
+                    const image = event.currentTarget
+                    if (image.naturalWidth && image.naturalHeight) {
+                      setLoadedMapSize({ src: result.output_image, ratio: image.naturalWidth / image.naturalHeight })
+                    }
+                  }}
                 />
 
                 <div className="heatmap-grid-overlay">
@@ -745,35 +670,41 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
                         key={index}
                         type="button"
                         className={`heatmap-grid-cell ${isSelected ? 'selected' : ''}`}
-                        onClick={(event) => handleSelectCell(cell, event)}
-                        aria-label={`Select heatmap cell row ${cell.y}, column ${cell.x}`}
+                        onClick={() => handleSelectCell(cell)}
+                        aria-pressed={Boolean(isSelected)}
+                        aria-controls={cellDetailsId}
+                        aria-label={`Select area row ${cell.y + 1}, column ${cell.x + 1}`}
                       />
                     )
                   })}
                 </div>
+              </div>
+            </div>
 
+            <aside ref={cellDetailsRef} id={cellDetailsId} className="risk-cell-details"
+              style={detailsHeight ? { '--risk-details-height': `${detailsHeight}px` } : undefined}
+              aria-labelledby={`${cellDetailsId}-title`}>
+              <div className="risk-cell-details-header">
+                <h3 id={`${cellDetailsId}-title`}>
+                  {selectedCell ? `Row ${selectedCell.y + 1}, column ${selectedCell.x + 1}` : 'Area details'}
+                </h3>
                 {selectedCell ? (
-                  <div
-                    ref={cellOverlayRef}
-                    className="simple-results-cell-overlay"
-                    style={{
-                      top: `${overlayPosition?.top ?? 12}px`,
-                      left: `${overlayPosition?.left ?? 12}px`,
-                    }}
-                  >
                     <button
                       type="button"
-                      className="simple-results-cell-overlay-close"
+                      className="risk-cell-details-close button-secondary"
                       onClick={closeCellTooltip}
                       aria-label="Close risk details"
                     >
                       &times;
                     </button>
+                ) : null}
+              </div>
 
-                    <div className="simple-results-cell-overlay-inner">
+              {selectedCell ? (
+                    <div ref={cellContentRef} className="risk-cell-details-content" tabIndex={0}
+                      role="region" aria-label="Area explanation">
                       {detailView === 'overview' ? (
                         <>
-                          <span className={`results-priority-kicker risk-${selectedCell.risk}`}>Priority</span>
                           <h3 className="results-priority-heading">
                             <span>{riskHeadingLines[0]}</span>
                             <span>{riskHeadingLines[1]}</span>
@@ -807,15 +738,6 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
                             </ul>
                           </div>
 
-                          <div className="results-detail-block results-detail-footer">
-                            <button
-                              type="button"
-                              className="results-details-toggle button-secondary"
-                              onClick={() => setDetailView('details')}
-                            >
-                              Show supporting details
-                            </button>
-                          </div>
                         </>
                       ) : (
                         <>
@@ -832,70 +754,70 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
                             </ul>
                           </div>
 
-                          <div className="results-detail-block results-detail-footer">
-                            <button
-                              type="button"
-                              className="results-details-toggle button-secondary"
-                              onClick={() => setDetailView('overview')}
-                            >
-                              Back to summary
-                            </button>
-                          </div>
                         </>
                       )}
                     </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
+              ) : <p className="risk-cell-details-placeholder">Select an area on the map to see its risk level, what caused it, and what to do next.</p>}
+              {selectedCell ? (
+                <div className="risk-cell-details-footer">
+                  <button type="button" className="results-details-toggle button-secondary"
+                    onClick={() => setDetailView(detailView === 'overview' ? 'details' : 'overview')}>
+                    {detailView === 'overview' ? 'Show supporting details' : 'Back to summary'}
+                  </button>
+                </div>
+              ) : null}
+            </aside>
           </div>
         </section>
 
         <section className="results-section">
-          <h2 className="results-section-title">Estimated Risk Expansion</h2>
-
-          <div className="results-simulation-section">
-            <div className="results-simulation-header">
-              <div className="results-simulation-title-group">
-                <span className="results-simulation-kicker">Projected spread timeline</span>
-                <div className="results-simulation-help-wrap">
-                  <button
-                    type="button"
-                    className="results-simulation-help-button button-secondary"
-                    aria-label="Explain simulation timeline"
-                    aria-expanded={isSimulationHelpOpen}
-                    onClick={() => setIsSimulationHelpOpen((current) => !current)}
-                  >
-                    ?
-                  </button>
-
-                  {isSimulationHelpOpen ? (
-                    <div className="results-simulation-help-popover" role="note">
-                      Move the timeline to see projected spread over {Math.max(0, expectedSimulationFrames - 1)} week{expectedSimulationFrames - 1 === 1 ? '' : 's'} if no intervention is taken.
-                    </div>
-                  ) : null}
-                </div>
+          <h2 className="results-section-title">Scan readings</h2>
+          <dl className="scan-readings">
+            {metricCards.map((card) => (
+              <div className="scan-reading" key={card.key}>
+                <dt>{card.label}</dt>
+                <dd className="scan-reading-value">{card.value}</dd>
+                <dd className="scan-reading-note">{card.description}</dd>
               </div>
-              <span className="results-week-label">
-                {selectedWeek === 0 ? 'Current state' : `Week ${selectedWeek}`}
-              </span>
+            ))}
+          </dl>
+        </section>
+
+        {comparison}
+
+        <section className="results-section scan-projection">
+          <h2 className="results-section-title">Estimated Risk Expansion</h2>
+          <div className="scan-media-grid" style={{ '--risk-map-ratio': mapRatio }}>
+            <div className="scan-projection-frame">
+              <img
+                src={simulationImage}
+                alt={selectedWeek === 0 ? 'Current risk map' : `Projected risk map for week ${selectedWeek}`}
+                className="results-simulation-image"
+                width={result.image_size?.width}
+                height={result.image_size?.height}
+                loading="lazy"
+              />
             </div>
-
-            <img
-              src={simulationImage}
-              alt={`Simulation week ${selectedWeek}`}
-              className="results-simulation-image"
-            />
-
-            {simulationFrameStatus !== 'complete' ? (
-              <p className="results-simulation-status">
-                {simulationFrameStatus === 'error'
-                    ? 'Future simulation frames could not be prepared right now.'
-                    : 'Preparing future simulation frames...'}
+            <div className="scan-projection-controls">
+              <label htmlFor={`${cellDetailsId}-week`}>Projection timeline</label>
+              <p className="scan-section-intro" id={`${cellDetailsId}-projection`}>
+                Move the slider to see how risk could change if no action is taken.
               </p>
-            ) : null}
-
-            <div className="results-slider-wrap">
+              <output htmlFor={`${cellDetailsId}-week`} className="scan-projection-week">
+                {selectedWeek === 0 ? 'Current state' : `Week ${selectedWeek}`}
+              </output>
+              <input
+                id={`${cellDetailsId}-week`}
+                type="range"
+                aria-describedby={`${cellDetailsId}-projection`}
+                aria-valuetext={selectedWeek === 0 ? 'Current state' : `Week ${selectedWeek}`}
+                min="0"
+                max={maxSimulationWeek}
+                value={selectedWeek}
+                onChange={(e) => setSelectedWeek(Number(e.target.value))}
+                className="results-slider"
+                disabled={maxSimulationWeek === 0}
+              />
               <div className="results-slider-caption">
                 <span>Current state</span>
                 <span>
@@ -904,15 +826,13 @@ export default function SimpleResultsView({ result, onReportUpdate }) {
                     : `Week ${maxSimulationWeek}`}
                 </span>
               </div>
-              <input
-                type="range"
-                min="0"
-                max={maxSimulationWeek}
-                value={selectedWeek}
-                onChange={(e) => setSelectedWeek(Number(e.target.value))}
-                className="results-slider"
-                disabled={maxSimulationWeek === 0}
-              />
+              {simulationFrameStatus !== 'complete' ? (
+                <p className="results-simulation-status" role="status">
+                  {simulationFrameStatus === 'error'
+                      ? 'Future simulation frames could not be prepared right now.'
+                      : 'Preparing future simulation frames…'}
+                </p>
+              ) : null}
             </div>
           </div>
         </section>

@@ -95,6 +95,7 @@ def _build_plot_scan_history(*, current_scan, device_id, history_id=None):
         limit=20,
         include_payload=True,
         exclude_scan_id=history_id,
+        land_id=(current_scan or {}).get("land_id"),
     )
 
     return [_build_scan_summary_entry(scan) for scan in plot_scans]
@@ -124,6 +125,7 @@ def _build_current_scan_context(current_scan):
 
     return {
         "history_id": current_scan.get("history_id"),
+        "land_id": current_scan.get("land_id"),
         "title": current_scan.get("title"),
         "image_size": current_scan.get("image_size"),
         "infected_points": current_scan.get("infected_points"),

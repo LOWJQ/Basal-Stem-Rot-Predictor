@@ -137,6 +137,18 @@ export async function fetchLands() {
   return res.json()
 }
 
+export async function createLand(name) {
+  const response = await fetch(`${API_BASE}/lands`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Device-Id': getDeviceId(),
+    },
+    body: JSON.stringify({ name }),
+  })
+  return parseResponse(response, 'Failed to create land')
+}
+
 export async function fetchLandScans(landId) {
   const res = await fetch(`${API_BASE}/lands/${landId}/scans`, {
     headers: { 'X-Device-Id': getDeviceId() },
