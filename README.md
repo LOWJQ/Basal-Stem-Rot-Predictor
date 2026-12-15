@@ -76,20 +76,29 @@ Risk assessment is enriched with real-time environmental data pulled from two ex
 
 ## Installation and Setup
 
-### Requirements
-- Python **3.11 or above**
-- pip
+Use Python **3.11** for a fresh install of the pinned ML dependencies, and Node.js for the React app.
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/LOWJQ/Basal-Stem-Rot-Predictor
-cd Basal-Stem-Rot-Predictor
+### Development
+
+Add the connection values from the Supabase dashboard to `backend/.env`. Use `backend/.env.example` as the reference and keep the database password outside Git. Use the **Session pooler** URI on IPv4 networks. Put the database password in `BSR_DATABASE_PASSWORD` when the URI omits it. Use the project's **publishable** key for `BSR_SUPABASE_PUBLISHABLE_KEY`.
+
+Start Flask from `backend` in one PowerShell terminal.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m services.postgres
+.\.venv\Scripts\python.exe main.py
 ```
 
-### 2. Install dependencies
-```bash
-pip install -r requirements.txt
+Start React from `frontend` in a second terminal.
+
+```powershell
+npm.cmd ci
+npm.cmd start
 ```
+
+Open `http://localhost:3000` and select **Get Started**. The React development server forwards `/api` to Flask on port 5000. Keep the same host and port when requesting and opening confirmation or recovery links.
 
 #### (Optional) Train the model yourself
 
@@ -99,27 +108,10 @@ If you'd like to train the detection model on your own, the dataset used in this
 **Link:** https://data.mendeley.com/datasets/s23jvbpnr3/1  
 **Size:** ~1,000 labelled images of oil palm with Basal Stem Rot
 
-### 3. Create `.env` file
-Inside the `backend` folder, create a file named `.env`:
-```
-backend/.env
-```
+### Supabase Auth settings
 
-Add your API keys:
-```
-OPENWEATHER_API_KEY=your_api_key  # Get free key at openweathermap.org/api
-AGRO_API_KEY=your_api_key         # Get free key at agromonitoring.com
-```
+- Keep **Confirm email** enabled. Set the **Site URL** to the canonical PalmGuard origin and add other exact origins used for callbacks under **Authentication → URL Configuration**. For the existing local setup the Site URL is `http://localhost:3000`. For HTTPS hosting, set `BSR_APP_ORIGIN` to the same exact origin and build React with `npm ci` and `npm run build` so Flask can serve the frontend directly. Set `BSR_TRUST_PROXY=1` when Flask is behind a trusted reverse proxy.
+- To activate **Continue with Google**, create a Google OAuth web client, add the Supabase project’s `https://<project-ref>.supabase.co/auth/v1/callback` to that client’s authorized redirect URIs, and enter its credentials under **Authentication → Sign In / Providers → Google** in Supabase. [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+- Supabase’s default mail delivery is for testing with organization members. Set up custom SMTP before opening email registration and password recovery to outside testers. [Supabase email testing](https://supabase.com/docs/guides/auth/testing-auth-flows)
 
-### 4. Run the backend
-```bash
-cd backend
-python main.py
-```
-
-### 5. Run the frontend
-```bash
-cd frontend
-npm install
-npm start
-```
+Run the PostgreSQL migration command again to verify the initial `palmguard` schema on another environment. App profiles, sessions, lands, scans, and private scan images live in that schema. Supabase manages account credentials. Existing device-linked SQLite files remain separate.

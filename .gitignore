@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 *.pyo
 .env
+.venv/
 backend/data/history.db
 backend/output/
 

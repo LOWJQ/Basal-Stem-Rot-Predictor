@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from routes.accounts import request_owner
 
 from services.database import (
     create_land,
@@ -14,8 +15,7 @@ lands_bp = Blueprint("lands", __name__)
 
 def _owned_land(land_id):
     land = get_land(land_id)
-    device_id = request.headers.get("X-Device-Id", "unknown")
-    return land if land and land.get("device_id") == device_id else None
+    return land if land and str(land.get('owner_id', land.get('device_id'))) == request_owner() else None
 
 
 @lands_bp.route("/lands", methods=["POST"])
@@ -27,14 +27,13 @@ def add_land():
     name = name.strip()
     if len(name) > 100:
         return jsonify({"error": "Land name must be 100 characters or fewer"}), 400
-    land_id = create_land(name, request.headers.get("X-Device-Id", "unknown"))
+    land_id = create_land(name, request_owner())
     return jsonify({"land": get_land(land_id)}), 201
 
 
 @lands_bp.route("/lands", methods=["GET"])
 def list_lands():
-    device_id = request.headers.get("X-Device-Id", "unknown")
-    lands = get_lands(device_id)
+    lands = get_lands(request_owner())
     return jsonify({"lands": lands})
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { API_BASE } from './api'
+import { apiFetch } from './api'
 
 export default function AgentStream({ analysisData, onComplete }) {
   const [steps, setSteps] = useState([])
@@ -18,7 +18,7 @@ export default function AgentStream({ analysisData, onComplete }) {
       high_risk_cells: analysisData.report?.summary?.high_risk_cells ?? 0,
     }
 
-    fetch(`${API_BASE}/agent-stream`, {
+    apiFetch('/agent-stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

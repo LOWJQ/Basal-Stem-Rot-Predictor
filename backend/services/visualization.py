@@ -18,14 +18,16 @@ def draw_heatmap(image_path, risk_map, current_points, output_path, week=None):
     return output_path
 
 
-def draw_heatmap_to_bytes(image_path, risk_map, current_points, week=None):
+def draw_heatmap_to_bytes(source_image, risk_map, current_points, week=None):
     """Same as draw_heatmap but returns JPEG bytes instead of writing a file.
-    image_path may be None — in that case returns None.
+    The source can be JPEG bytes or a local image path.
     """
-    if not image_path or not os.path.exists(image_path):
+    if isinstance(source_image, bytes):
+        img = cv2.imdecode(np.frombuffer(source_image, dtype=np.uint8), cv2.IMREAD_COLOR)
+    elif source_image and os.path.exists(source_image):
+        img = cv2.imread(source_image)
+    else:
         return None
-
-    img = cv2.imread(image_path)
     if img is None:
         return None
 

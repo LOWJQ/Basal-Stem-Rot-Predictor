@@ -8,6 +8,8 @@ import cv2
 import numpy as np
 from flask import Blueprint, jsonify, request
 
+from routes.accounts import request_owner
+from services import postgres
 from services.database import get_plot_history
 from services.database import get_land
 from services.database import get_scan
@@ -90,8 +92,9 @@ def _generate_suggested_questions(*, report, environment_summary, previous_scan=
 @predict_bp.route("/predict", methods=["GET", "POST"])
 def predict():
     temp_path = None
+    output_path = None
 
-    device_id = request.headers.get("X-Device-Id", "unknown")
+    device_id = request_owner()
     land_id = None
     if request.method == "POST" and request.form.get("land_id") is not None:
         try:
@@ -99,7 +102,7 @@ def predict():
         except (TypeError, ValueError):
             return jsonify({"error": "Invalid land"}), 400
         land = get_land(land_id)
-        if land is None or land.get("device_id") != device_id:
+        if land is None or str(land.get('owner_id', land.get('device_id'))) != device_id:
             return jsonify({"error": "Land not found"}), 404
 
     lat = request.form.get("lat")
@@ -164,7 +167,8 @@ def predict():
 
         source_name = f"source_{image_id}.jpg"
         source_path = os.path.join(SOURCE_DIR, source_name)
-        cv2.imwrite(source_path, img)
+        if not postgres.configured():
+            cv2.imwrite(source_path, img)
 
         infected_points = detect_infected(temp_path)
         grid_coords = generate_grid_coordinates(lat, lon, altitude)
@@ -208,7 +212,8 @@ def predict():
 
         # Read the saved output image as base64
         with open(output_path, "rb") as f:
-            output_b64 = base64.b64encode(f.read()).decode("utf-8")
+            annotated = f.read()
+        output_b64 = base64.b64encode(annotated).decode("utf-8")
         output_url = f"data:image/jpeg;base64,{output_b64}"
 
         environment_summary = {
@@ -288,6 +293,10 @@ def predict():
             previous_scan=previous_scan,
         )
 
+        images = None
+        if postgres.configured():
+            with open(temp_path, 'rb') as image_file:
+                images = {'source': image_file.read(), 'annotated': annotated}
         scan_id = save_scan(
             lat,
             lon,
@@ -300,6 +309,7 @@ def predict():
             device_id=device_id,
             thumbnail=thumbnail,
             land_id=land_id,
+            images=images,
         )
 
         scan = get_scan(scan_id)
@@ -329,3 +339,5 @@ def predict():
     finally:
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
+        if output_path and postgres.configured() and os.path.exists(output_path):
+            os.remove(output_path)

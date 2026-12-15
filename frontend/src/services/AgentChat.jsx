@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { API_BASE, getDeviceId } from './api'
+import { apiFetch } from './api'
 
 const WORD_TYPE_DELAY_MS = 110
 const COLLAPSE_THRESHOLD = 10
@@ -194,11 +194,10 @@ export default function AgentChat({ result, prevScan }) {
     stickToBottomRef.current = true
 
     try {
-      const res = await fetch(`${API_BASE}/agent-chat`, {
+      const res = await apiFetch('/agent-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Device-Id': getDeviceId(),
         },
         body: JSON.stringify({
           message: msg,

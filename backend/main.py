@@ -1,6 +1,7 @@
 import logging
 import os
 import threading
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -12,57 +13,57 @@ logging.basicConfig(
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-from flask import Flask, jsonify, send_from_directory
-from flask_cors import CORS
+from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
+from routes.accounts import accounts_bp, origin_allowed, require_account
 from routes.predict import predict_bp
 from routes.health import health_bp
 from routes.history import history_bp
 from routes.lands import lands_bp
 from routes.agent import agent_bp
-from services.database import init_db
 from services.image_processing import get_model
 
-DEFAULT_CORS_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "https://basal-stem-rot-predictor.onrender.com",
-]
+FRONTEND = Path(__file__).resolve().parents[1] / 'frontend' / 'build'
+PROTECTED_BLUEPRINTS = {bp.name for bp in (predict_bp, history_bp, lands_bp, agent_bp)}
 
 
 def create_app():
-    app = Flask(__name__)
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+    app = Flask(__name__, static_folder=str(FRONTEND / 'static'), static_url_path='/static')
+    # Railway supplies the external scheme through its reverse proxy.
+    if os.environ.get('BSR_TRUST_PROXY') == '1':
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
 
     frames_dir = os.path.join(os.path.dirname(__file__), "output", "frames")
     os.makedirs(frames_dir, exist_ok=True)
 
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
-    configured_origins = os.environ.get("CORS_ORIGINS", "")
-    allowed_origins = [
-        origin.strip()
-        for origin in configured_origins.split(",")
-        if origin.strip()
-    ] or DEFAULT_CORS_ORIGINS
-
-    CORS(
-        app,
-        resources={r"/*": {"origins": allowed_origins}},
-        supports_credentials=False,
-        methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization", "X-Device-Id"],
-    )
-
-    app.register_blueprint(predict_bp)
     app.register_blueprint(health_bp)
-    app.register_blueprint(history_bp)
-    app.register_blueprint(lands_bp)
-    app.register_blueprint(agent_bp)
+    for blueprint in (accounts_bp, predict_bp, history_bp, lands_bp, agent_bp):
+        app.register_blueprint(blueprint, url_prefix='/api')
 
-    @app.route("/outputs/<path:filename>")
-    def serve_outputs(filename):
-        return send_from_directory("output", filename)
+    @app.before_request
+    def protect_api():
+        if request.blueprint == accounts_bp.name or request.blueprint in PROTECTED_BLUEPRINTS:
+            if request.method in ('POST', 'PATCH', 'PUT', 'DELETE') and not origin_allowed(request.headers.get('Origin')):
+                return jsonify(error='Open PalmGuard from its configured web address.'), 403
+            if request.blueprint in PROTECTED_BLUEPRINTS:
+                return require_account()
+
+    @app.after_request
+    def prevent_private_caching(response):
+        if request.path.startswith('/api/'):
+            response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    @app.get('/')
+    @app.get('/analysis.html')
+    def frontend():
+        return send_from_directory(FRONTEND, 'index.html')
+
+    @app.get('/<any(app.css,Palm_Oil_Background_IMG.jpg):filename>')
+    def frontend_asset(filename):
+        return send_from_directory(FRONTEND, filename)
 
     @app.errorhandler(413)
     def too_large(e):
@@ -75,8 +76,6 @@ def create_app():
     @app.errorhandler(500)
     def server_error(e):
         return jsonify({"error": "Internal server error"}), 500
-
-    init_db()
 
     def _warm_model():
         try:

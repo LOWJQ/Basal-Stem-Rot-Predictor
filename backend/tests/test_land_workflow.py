@@ -17,6 +17,9 @@ from routes.lands import lands_bp
 
 class LandWorkflowTests(unittest.TestCase):
     def setUp(self):
+        env = patch.dict(os.environ, {'BSR_DATABASE_URL': ''})
+        env.start()
+        self.addCleanup(env.stop)
         test_root = os.path.dirname(os.path.abspath(__file__))
         self.directory = tempfile.TemporaryDirectory(dir=test_root)
         self.assertEqual(os.path.commonpath([test_root, self.directory.name]), test_root)
@@ -154,11 +157,23 @@ class LandWorkflowTests(unittest.TestCase):
                 self.assertIn("report", result)
                 self.assertEqual(len(result["heatmap"]), 36)
                 scan_id = result["history_id"]
+                with self.client.get(f"/history/{scan_id}/report", headers={"X-Device-Id": "device-b"}) as denied:
+                    self.assertEqual(denied.status_code, 404)
+                projection_url = f"/history/{scan_id}/simulation-frames?format=grid"
+                with self.client.get(projection_url, headers={"X-Device-Id": "device-b"}) as denied:
+                    self.assertEqual(denied.status_code, 404)
+                with self.client.get(projection_url, headers=self.headers) as projection:
+                    self.assertEqual(projection.status_code, 200)
+                    frames = projection.json["priority_frames"]
+                    self.assertEqual([len(frame) for frame in frames], [36] * 13)
+                    self.assertEqual(frames[0], [
+                        {key: cell[key] for key in ("x", "y", "risk")} for cell in result["heatmap"]
+                    ])
                 for route, filename, signature in (
                     ("pdf", f"bsr-report-{scan_id}.pdf", b"%PDF"),
                     ("excel", f"bsr-data-{scan_id}.xlsx", b"PK\x03\x04"),
                 ):
-                    with self.client.get(f"/history/{scan_id}/report/{route}") as download:
+                    with self.client.get(f"/history/{scan_id}/report/{route}", headers=self.headers) as download:
                         self.assertEqual(download.status_code, 200)
                         self.assertIn(f"attachment; filename={filename}", download.headers["Content-Disposition"])
                         self.assertTrue(download.data.startswith(signature))

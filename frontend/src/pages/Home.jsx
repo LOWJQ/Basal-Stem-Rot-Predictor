@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronRight,
   FileImage,
+  Folder,
   Home as HomeIcon,
+  Leaf,
+  LogOut,
   MapPinned,
+  Menu,
   MoreHorizontal,
-  Plus,
   Settings,
   Upload,
 } from 'lucide-react'
@@ -15,6 +19,7 @@ import SimpleResultsView from '../services/SimpleResultsView'
 import ResultChat from '../services/ResultChat'
 import RenameLandDialog from '../services/RenameLandDialog'
 import AgentStream from '../services/AgentStream'
+import { formatScanTime, parseScanTime } from '../services/scanTime'
 import {
   deleteAllHistoryScans,
   createLand,
@@ -39,13 +44,16 @@ function buildAnalysisFormData(entry, landId) {
   return formData
 }
 
-export default function Home() {
+export default function Home({ account, onSignOut }) {
   const [isLoading, setIsLoading] = useState(false)
   const [isLandsLoading, setIsLandsLoading] = useState(true)
   const [isHistoryLoading, setIsHistoryLoading] = useState(true)
   const [error, setError] = useState('')
   const [historyItems, setHistoryItems] = useState([])
+  const [historyUnavailable, setHistoryUnavailable] = useState(false)
   const [lands, setLands] = useState([])
+  const [landsExpanded, setLandsExpanded] = useState(true)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [selectedLandId, setSelectedLandId] = useState(null)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadLandId, setUploadLandId] = useState(null)
@@ -54,6 +62,7 @@ export default function Home() {
   const [isCreatingLandSaving, setIsCreatingLandSaving] = useState(false)
   const [currentResult, setCurrentResult] = useState(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [leaveStatus, setLeaveStatus] = useState('')
   const [isDeletingAllHistory, setIsDeletingAllHistory] = useState(false)
   const [isDeleteAllConfirmOpen, setIsDeleteAllConfirmOpen] = useState(false)
   const [showAgentStream, setShowAgentStream] = useState(false)
@@ -73,8 +82,10 @@ export default function Home() {
   const [selectedScanId, setSelectedScanId] = useState(null)
   const [selectedScanResult, setSelectedScanResult] = useState(null)
   const [isLoadingScan, setIsLoadingScan] = useState(false)
+  const [scanOpenError, setScanOpenError] = useState('')
+  const scanRequest = useRef(0)
   const workspaceView = showAgentStream && currentResult ? 'progress'
-    : currentResult || (selectedScanResult && selectedLandId !== null) ? 'results'
+    : currentResult || selectedScanResult ? 'results'
     : isCreatingLand ? 'create'
     : isUploadingImage ? 'upload'
     : selectedLandId !== null ? 'land'
@@ -82,7 +93,7 @@ export default function Home() {
 
   useEffect(() => {
     document.scrollingElement?.scrollTo({ top: 0, behavior: 'instant' })
-  }, [workspaceView])
+  }, [workspaceView, selectedLandId, selectedScanId])
 
   const loadLands = async () => {
     try {
@@ -104,8 +115,9 @@ export default function Home() {
       setIsHistoryLoading(true)
       const response = await fetchHistory()
       setHistoryItems(response.scans || [])
+      setHistoryUnavailable(false)
     } catch {
-      setHistoryItems([])
+      setHistoryUnavailable(true)
     } finally {
       setIsHistoryLoading(false)
     }
@@ -125,8 +137,7 @@ export default function Home() {
   useEffect(() => {
     if (selectedLandId === null) {
       setLandScans([])
-      setSelectedScanId(null)
-      setSelectedScanResult(null)
+      setIsLandScansLoading(false)
       return
     }
 
@@ -150,6 +161,9 @@ export default function Home() {
   }, [selectedLandId])
 
   const resetToNewAnalysis = (landId = null) => {
+    scanRequest.current += 1
+    setIsLoadingScan(false)
+    setScanOpenError('')
     setShowAgentStream(false)
     setCurrentResult(null)
     setNewLandId(null)
@@ -235,9 +249,9 @@ export default function Home() {
       setError('')
 
       await deleteAllHistoryScans()
-      await loadHistory()
-
-      setCurrentResult(null)
+      goHome()
+      setHistoryItems([])
+      await Promise.all([loadHistory(), loadLands()])
       setIsDeleteAllConfirmOpen(false)
       setIsSettingsOpen(false)
     } catch (err) {
@@ -288,7 +302,8 @@ export default function Home() {
     try {
       setIsDeletingLandId(landId)
       await deleteLand(landId)
-      await loadLands()
+      setHistoryItems((current) => current.filter((scan) => scan.land_id !== landId))
+      await Promise.all([loadLands(), loadHistory()])
       setDeleteConfirmLandId(null)
       setLandMenuOpenId(null)
       if (selectedLandId === landId) setSelectedLandId(null)
@@ -300,6 +315,10 @@ export default function Home() {
   }
 
   const goHome = () => {
+    scanRequest.current += 1
+    setIsLoadingScan(false)
+    setScanOpenError('')
+    setMobileNavOpen(false)
     setSelectedLandId(null)
     setSelectedScanId(null)
     setSelectedScanResult(null)
@@ -317,13 +336,33 @@ export default function Home() {
     setError('')
   }
 
+  const openLand = (landId) => {
+    goHome()
+    if (selectedLandId !== landId) {
+      setLandScans([])
+      setIsLandScansLoading(landId !== null)
+    }
+    setSelectedLandId(landId)
+  }
+
+  const renderScanPath = (landId) => {
+    const land = lands.find((item) => item.id === landId)
+    if (!land?.name) return null
+    return (
+      <nav className="scan-path" aria-label="Scan location">
+        <button type="button" onClick={goHome}>My lands</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" onClick={() => openLand(land.id)}>{land.name}</button>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Scan results</span>
+      </nav>
+    )
+  }
+
   const formatRelativeTime = (value) => {
     if (!value) return 'No scans yet'
 
-    // Saved timestamps without an offset are UTC, as written by the backend.
-    const normalizedValue = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)
-      ? `${value}Z` : value
-    const timestamp = new Date(normalizedValue).getTime()
+    const timestamp = parseScanTime(value).getTime()
     if (Number.isNaN(timestamp)) return 'Unknown'
 
     const diffMs = Date.now() - timestamp
@@ -423,18 +462,21 @@ export default function Home() {
   }
 
   const handleSelectScan = async (scanId) => {
+    const request = ++scanRequest.current
     try {
       setIsLoadingScan(true)
-      setSelectedScanId(scanId)
+      setScanOpenError('')
       const response = await fetchHistoryScan(scanId)
+      if (request !== scanRequest.current) return
       const scan = response.scan
-      const payload = scan?.payload ?? {}
-      setCurrentResult(null)
-      setSelectedScanResult({ ...payload, history_id: scan.id, land_id: scan.land_id })
+      if (!scan?.payload) throw new Error('Scan details are unavailable.')
+      openLand(scan.land_id ?? null)
+      setSelectedScanId(scan.id)
+      setSelectedScanResult({ ...scan.payload, history_id: scan.id, land_id: scan.land_id, timestamp: scan.timestamp })
     } catch (err) {
-      setError(err.message)
+      if (request === scanRequest.current) setScanOpenError(err.message || 'Could not open this scan.')
     } finally {
-      setIsLoadingScan(false)
+      if (request === scanRequest.current) setIsLoadingScan(false)
     }
   }
 
@@ -448,7 +490,7 @@ export default function Home() {
       return (
         <div className="scan-comparison-bar baseline">
           <span className="scan-comparison-label">
-            This is the first scan for this area - baseline established.
+            First scan for this area. Baseline established.
           </span>
         </div>
       )
@@ -563,7 +605,6 @@ export default function Home() {
           } scanContext={newLandId ? (
                 <div className="new-land-banner">
                   <label className="new-land-banner-content" htmlFor="scan-land-name">
-                    <MapPinned size={16} aria-hidden="true" />
                     Name your new land
                   </label>
                   <div className="new-land-banner-actions">
@@ -572,7 +613,7 @@ export default function Home() {
                       id="scan-land-name"
                       type="text"
                       maxLength={100}
-                      placeholder="e.g. Sabah North Block A"
+                      placeholder="e.g. North Block"
                       value={landNameInput}
                       onChange={(e) => setLandNameInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSaveLandName()}
@@ -594,12 +635,12 @@ export default function Home() {
                     </button>
                   </div>
                 </div>
-          ) : null} comparison={<ScanComparisonBar scans={landScans} currentScanId={currentResult.history_id} />} />
+          ) : renderScanPath(currentResult.land_id)} comparison={<ScanComparisonBar scans={landScans} currentScanId={currentResult.history_id} />} />
         </section>
       )
     }
 
-    if (selectedScanResult && selectedLandId !== null) {
+    if (selectedScanResult) {
       return (
         <section className="dashboard-page scan-workspace scan-results-page">
           <div className="scan-result-topbar">
@@ -611,14 +652,14 @@ export default function Home() {
                 setSelectedScanId(null)
               }}
             >
-              <ArrowLeft size={16} aria-hidden="true" /> Back to Land
+              <ArrowLeft size={16} aria-hidden="true" /> {selectedLandId === null ? 'Back to lands' : 'Back to Land'}
             </button>
           </div>
 
           <SimpleResultsView result={selectedScanResult} scanActions={
             <ResultChat key={selectedScanResult.history_id} result={selectedScanResult}
               prevScan={getPrevScan(landScans, selectedScanResult.history_id)} />
-          } comparison={<ScanComparisonBar scans={landScans} currentScanId={selectedScanResult.history_id} />} />
+          } scanContext={renderScanPath(selectedLandId)} comparison={<ScanComparisonBar scans={landScans} currentScanId={selectedScanResult.history_id} />} />
         </section>
       )
     }
@@ -666,7 +707,7 @@ export default function Home() {
             <p className="dashboard-page-description">
               {uploadLandId != null
                 ? `This scan will be saved under ${uploadLand?.name || 'Unnamed Land'}.`
-                : 'A new land will be created after your image is successfully analyzed.'}
+                : 'A new land will be created after a successful scan.'}
             </p>
           </header>
 
@@ -689,10 +730,7 @@ export default function Home() {
             <button
               type="button"
               className="scan-back-link land-detail-back"
-              onClick={() => {
-                setSelectedLandId(null)
-                setSelectedScanId(null)
-              }}
+              onClick={goHome}
             >
               <ArrowLeft size={16} aria-hidden="true" /> Back to lands
             </button>
@@ -749,7 +787,7 @@ export default function Home() {
                       <span className="land-scan-info">
                         <span className="land-scan-number">{`Scan #${scanNumber}`}{index === 0 ? <span className="land-scan-latest">Latest</span> : null}</span>
                         <span className="land-scan-title">{scan.title || `Scan #${scanNumber}`}</span>
-                        <span className="land-scan-date">{formatRelativeTime(scan.timestamp)}</span>
+                        <span className="land-scan-date">{formatScanTime(scan.timestamp) || 'Date unavailable'}</span>
                       </span>
                     </div>
                     <div className="land-scan-card-right">
@@ -776,24 +814,24 @@ export default function Home() {
       <section className="dashboard-page scan-workspace lands-home-page">
         <header className="scan-workspace-header">
           <h1 className="dashboard-page-title">My Plantation Lands</h1>
-          <p className="lands-home-description">Start with an image or create a land to keep your scans together.</p>
+          <p className="lands-home-description">Upload a drone image or set up your land first.</p>
         </header>
 
         <div className="lands-start-options">
-          <article className="lands-start-option">
+          <article className="lands-start-option lands-start-image" style={{ '--land-card-photo': "url('/Palm_Oil_Background_IMG.jpg')" }}>
             <span className="lands-start-icon"><Upload size={22} aria-hidden="true" /></span>
             <h2>Start with an image</h2>
-            <p>Upload a drone image. We’ll analyze it and create a new land for the results.</p>
+            <p>Upload a drone image to run a scan.</p>
             <button className="button-dark" type="button" onClick={() => resetToNewAnalysis()}>
-              Upload Image <ChevronRight size={16} aria-hidden="true" />
+              Upload Image
             </button>
           </article>
           <article className="lands-start-option">
             <span className="lands-start-icon"><MapPinned size={22} aria-hidden="true" /></span>
             <h2>Set up your land first</h2>
-            <p>Name your plantation or block, then upload images from different areas when you’re ready.</p>
+            <p>Name a plantation or block before scanning.</p>
             <button className="button-secondary" type="button" onClick={openCreateLand}>
-              <Plus size={16} aria-hidden="true" /> Create Land
+              Create Land
             </button>
           </article>
         </div>
@@ -807,7 +845,7 @@ export default function Home() {
           {isLandsLoading ? (
             <p className="land-record-empty" role="status">Loading plantation lands…</p>
           ) : !lands.length ? (
-            <p className="land-record-empty">Your lands will appear here after your first upload or when you create a land.</p>
+            <p className="land-record-empty lands-empty">Your lands will appear here after your first upload or when you create a land.</p>
           ) : (
           <ul className="land-overview-list" role="list">
             {lands.map((land) => {
@@ -820,7 +858,7 @@ export default function Home() {
                   className={`land-record-row land-overview-row${landMenuOpenId === land.id ? ' land-card-menu-open' : ''}`}
                 >
                   <button className="land-scan-card land-overview-open" type="button" aria-label={`Open ${landName}`}
-                    onClick={() => { setSelectedLandId(land.id); setError('') }}>
+                    onClick={() => openLand(land.id)}>
                     <span className="land-scan-card-left">
                       <span className="land-scan-preview">
                         {land.latest_thumbnail
@@ -891,27 +929,72 @@ export default function Home() {
   }
 
   return (
-    <div className="analysis-shell">
-      <aside className="sidebar">
+    <div className="analysis-shell plantation-workspace">
+      <aside className="sidebar" data-menu-open={mobileNavOpen}>
         <div className="sidebar-top">
           <div className="sidebar-brand">
-            <p className="sidebar-app-kicker">Palm Oil Disease Analytics</p>
-            <div className="sidebar-app-name">PalmGuard AI</div>
+            <div className="sidebar-app-name"><Leaf size={25} strokeWidth={1.6} aria-hidden="true" /> PalmGuard AI</div>
+            <button type="button" className="sidebar-menu-toggle" aria-label="Workspace menu"
+              aria-expanded={mobileNavOpen} aria-controls="workspace-navigation workspace-account-navigation"
+              onClick={() => setMobileNavOpen((open) => !open)}><Menu size={22} aria-hidden="true" /></button>
           </div>
 
-          <nav className="sidebar-nav">
+          <nav className="sidebar-nav" id="workspace-navigation" aria-label="Workspace">
             <button
-              className="sidebar-nav-item active"
+              className={`sidebar-nav-item${workspaceView === 'home' ? ' active' : ''}`}
               type="button"
               onClick={goHome}
+              aria-current={workspaceView === 'home' ? 'page' : undefined}
+              disabled={isLoading || isCreatingLandSaving || isSavingLandName}
             >
               <HomeIcon size={16} />
               <span>Home</span>
             </button>
+            <div className="sidebar-lands">
+              <button className="sidebar-nav-item sidebar-disclosure" type="button"
+                aria-controls="sidebar-land-list" aria-expanded={landsExpanded}
+                onClick={() => setLandsExpanded((expanded) => !expanded)}>
+                <Folder size={17} aria-hidden="true" /> <span>My Lands</span>
+                <ChevronDown className="sidebar-chevron" size={16} aria-hidden="true" />
+              </button>
+              <div id="sidebar-land-list" className="sidebar-land-list" hidden={!landsExpanded}>
+                {isLandsLoading ? <p className="sidebar-feedback" role="status">Loading lands…</p> : null}
+                {!isLandsLoading && lands.length === 0 ? <p className="sidebar-feedback">No lands yet</p> : null}
+                {lands.map((land) => (
+                  <button key={land.id} type="button"
+                    className={`sidebar-nav-item${workspaceView === 'land' && selectedLandId === land.id ? ' active' : ''}`}
+                    aria-current={workspaceView === 'land' && selectedLandId === land.id ? 'page' : undefined}
+                    disabled={isLoading || isCreatingLandSaving || isSavingLandName}
+                    onClick={() => openLand(land.id)}>{land.name || 'Unnamed Land'}</button>
+                ))}
+              </div>
+            </div>
+            {(historyItems.length > 0 || isHistoryLoading || historyUnavailable || scanOpenError) && (
+              <section className="sidebar-recents" aria-labelledby="recent-scans-heading">
+                <h2 id="recent-scans-heading">Recents</h2>
+                {isHistoryLoading ? <p className="sidebar-feedback" role="status">Loading scans…</p> : null}
+                {historyUnavailable ? <button className="sidebar-nav-item" type="button" onClick={loadHistory}>Retry loading scans</button> : null}
+                {historyItems.slice(0, 5).map((scan) => {
+                  const land = lands.find((item) => item.id === scan.land_id)
+                  const isCurrent = workspaceView === 'results' && (currentResult?.history_id ?? selectedScanResult?.history_id) === scan.id
+                  return (
+                    <button key={scan.id} type="button" className={`sidebar-nav-item sidebar-recent${isCurrent ? ' active' : ''}`}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      disabled={isLoading || isLoadingScan || isCreatingLandSaving || isSavingLandName}
+                      onClick={() => handleSelectScan(scan.id)}>
+                      <span>{land?.name || (land ? 'Unnamed Land' : scan.title || 'Plantation scan')}</span>
+                      <small>{formatScanTime(scan.timestamp) || 'Date unavailable'}</small>
+                    </button>
+                  )
+                })}
+                {isLoadingScan ? <p className="sidebar-feedback" role="status">Opening scan…</p> : null}
+              </section>
+            )}
           </nav>
         </div>
 
-        <div className="sidebar-bottom-nav">
+        <div className="sidebar-bottom-nav" id="workspace-account-navigation">
+          {account && <div className="sidebar-account"><strong>{account.username}</strong><small>{account.email}</small></div>}
           <button
             className="sidebar-nav-item"
             type="button"
@@ -920,10 +1003,20 @@ export default function Home() {
             <Settings size={16} />
             <span>Settings</span>
           </button>
+          {onSignOut && <button className="sidebar-nav-item" type="button" disabled={leaveStatus === 'pending'}
+            onClick={async () => {
+              setLeaveStatus('pending')
+              try { await onSignOut() } catch { setLeaveStatus('error') }
+            }}>
+            <LogOut size={16} aria-hidden="true" />
+            <span>{leaveStatus === 'pending' ? 'Logging out…' : 'Log out'}</span>
+          </button>}
+          {leaveStatus === 'error' && <p className="sidebar-account-error" role="alert">Couldn’t log out. Try again.</p>}
         </div>
       </aside>
 
       <main className="dashboard-main">
+        {scanOpenError ? <div className="error-message workspace-scan-error" role="alert">{scanOpenError}</div> : null}
         {renderMainContent()}
       </main>
 

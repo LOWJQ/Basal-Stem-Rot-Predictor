@@ -8,6 +8,7 @@ try:
 except ImportError:
     genai = None
 from flask import Blueprint, Response, jsonify, request, stream_with_context
+from routes.accounts import request_owner
 from services.database import get_plot_history
 
 agent_bp = Blueprint("agent", __name__)
@@ -227,7 +228,7 @@ def get_gemini_model():
 @agent_bp.route("/agent-chat", methods=["POST"])
 def agent_chat():
     body = request.get_json(silent=True) or {}
-    device_id = request.headers.get("X-Device-Id", "unknown")
+    device_id = request_owner()
     user_message = body.get("message", "").strip()
     report = body.get("report") or {}
     environment = body.get("environment_summary") or {}

@@ -1,20 +1,18 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App'
+import App, { getRoute } from './App'
 import './App.css'
 
-const params = new URLSearchParams(window.location.search)
-const isAnalysisPath = window.location.pathname.endsWith('/analysis.html')
-const shouldRenderApp = params.get('view') === 'analysis' || isAnalysisPath
+const route = getRoute(window.location)
 
-document.documentElement.dataset.view = shouldRenderApp ? 'analysis' : 'landing'
+document.documentElement.dataset.view = route ? 'analysis' : 'landing'
 
-if (shouldRenderApp) {
+if (route) {
   const root = ReactDOM.createRoot(document.getElementById('root'))
 
   root.render(
     <React.StrictMode>
-      <App />
+      <App route={route} />
     </React.StrictMode>
   )
 }

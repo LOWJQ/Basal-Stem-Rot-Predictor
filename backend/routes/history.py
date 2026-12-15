@@ -1,7 +1,11 @@
-from flask import Blueprint, jsonify, request, send_file
+from io import BytesIO
+
+from flask import Blueprint, current_app, jsonify, request, send_file
+from routes.accounts import request_owner
 from services.database import (
     get_history,
     get_scan,
+    get_scan_image,
     update_scan_payload, 
     update_scan_title,
     delete_scan,
@@ -9,20 +13,20 @@ from services.database import (
 )
 from services.pdf_export import build_report_pdf
 from services.excel_export import build_report_excel
-from services.simulation_frames import submit_simulation_frame_render
+from services.simulation_frames import DEFAULT_SIMULATION_EXPECTED_FRAMES, submit_simulation_frame_render
+from services.simulate_future_heatmap import simulate_future_steps
 
 history_bp = Blueprint("history", __name__)
 
 
 @history_bp.route("/history", methods=["GET"])
 def history():
-    device_id = request.headers.get("X-Device-Id", "unknown")
-    return jsonify({"scans": get_history(limit=20, device_id=device_id)})
+    return jsonify({"scans": get_history(limit=20, device_id=request_owner())})
 
 
 @history_bp.route("/history/<int:scan_id>", methods=["GET"])
 def history_detail(scan_id):
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     if scan is None:
         return jsonify({"error": "History entry not found"}), 404
     return jsonify({"scan": scan})
@@ -30,7 +34,7 @@ def history_detail(scan_id):
 
 @history_bp.route("/history/<int:scan_id>/report", methods=["GET"])
 def history_report(scan_id):
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     if scan is None:
         return jsonify({"error": "History entry not found"}), 404
 
@@ -43,13 +47,39 @@ def history_report(scan_id):
     return jsonify({"report": report})
 
 
+@history_bp.get('/history/<int:scan_id>/image/<any(source,annotated):kind>')
+def history_image(scan_id, kind):
+    image = get_scan_image(scan_id, kind, request_owner())
+    if image is None:
+        return jsonify(error='Image not found.'), 404
+    return send_file(BytesIO(image), mimetype='image/jpeg')
+
+
 @history_bp.route("/history/<int:scan_id>/simulation-frames", methods=["GET"])
 def history_simulation_frames(scan_id):
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     if scan is None:
         return jsonify({"error": "History entry not found"}), 404
 
     payload = scan.get("payload") or {}
+    if request.args.get("format") == "grid":
+        initial_grid = payload.get("heatmap_grid")
+        if not initial_grid:
+            return jsonify(priority_frames=[])
+        try:
+            future_grids = simulate_future_steps(initial_grid, steps=DEFAULT_SIMULATION_EXPECTED_FRAMES - 1)
+            return jsonify(priority_frames=[
+                [
+                    {"x": x, "y": y, "risk": cell["risk"]}
+                    for y, row in enumerate(grid)
+                    for x, cell in enumerate(row)
+                ]
+                for grid in [initial_grid, *future_grids]
+            ])
+        except (KeyError, IndexError, TypeError, ValueError):
+            current_app.logger.warning("Priority projection unavailable for scan %s", scan_id)
+            return jsonify(priority_frames=[])
+
     simulation_frames = payload.get("simulation_frames") or []
     simulation_status = payload.get("simulation_frames_status", "complete")
     simulation_expected_frames = payload.get(
@@ -78,7 +108,7 @@ def history_simulation_frames(scan_id):
 
 @history_bp.route("/history/<int:scan_id>/report/pdf", methods=["GET"])
 def history_report_pdf(scan_id):
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     if scan is None:
         return jsonify({"error": "History entry not found"}), 404
 
@@ -100,7 +130,7 @@ def history_report_pdf(scan_id):
 
 @history_bp.route("/history/<int:scan_id>/report/excel", methods=["GET"])
 def history_report_excel(scan_id):
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     if scan is None:
         return jsonify({"error": "History entry not found"}), 404
 
@@ -123,6 +153,8 @@ def history_report_excel(scan_id):
 
 @history_bp.route("/history/<int:scan_id>", methods=["PATCH"])
 def rename_history(scan_id):
+    if get_scan(scan_id, request_owner()) is None:
+        return jsonify({"error": "History entry not found"}), 404
     data = request.get_json(silent=True) or {}
     title = (data.get("title") or "").strip()
 
@@ -133,12 +165,14 @@ def rename_history(scan_id):
     if not updated:
         return jsonify({"error": "History entry not found"}), 404
 
-    scan = get_scan(scan_id)
+    scan = get_scan(scan_id, request_owner())
     return jsonify({"message": "History entry renamed", "scan": scan})
 
 
 @history_bp.route("/history/<int:scan_id>", methods=["DELETE"])
 def remove_history(scan_id):
+    if get_scan(scan_id, request_owner()) is None:
+        return jsonify({"error": "History entry not found"}), 404
     deleted = delete_scan(scan_id)
     if not deleted:
         return jsonify({"error": "History entry not found"}), 404
@@ -147,5 +181,5 @@ def remove_history(scan_id):
 
 @history_bp.route("/history", methods=["DELETE"])
 def remove_all_history():
-    delete_all_scans()
+    delete_all_scans(request_owner())
     return jsonify({"message": "All history deleted"})

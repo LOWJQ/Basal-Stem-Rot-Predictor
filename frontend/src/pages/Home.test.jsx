@@ -113,6 +113,29 @@ describe('land entry workflows', () => {
     expect(predictScan.mock.calls[0][0].get('land_id')).toBe('7')
   })
 
+  test('opens land history and goes straight to a recent scan from another land', async () => {
+    const east = { id: 8, name: 'East Block', scan_count: 1 }
+    const scan = { id: 12, land_id: east.id, timestamp: '2026-12-15T04:42:00', payload: {} }
+    fetchLands.mockResolvedValue({ lands: [land, east] })
+    fetchHistory.mockResolvedValue({ scans: [scan] })
+    fetchHistoryScan.mockResolvedValue({ scan })
+    await act(async () => { root.unmount(); root = createRoot(container); root.render(<Home />) })
+    await click(button('My Lands'))
+    expect(container.querySelector('#sidebar-land-list').hidden).toBe(true)
+    await click(button('My Lands'))
+    await click(container.querySelector('#sidebar-land-list button'))
+    expect(container.querySelector('h1').textContent).toContain(land.name)
+    expect(fetchLandScans).toHaveBeenLastCalledWith(land.id)
+    const recent = container.querySelector('.sidebar-recent')
+    expect(recent.textContent).toContain('12:42 PM MYT')
+    await click(recent)
+    expect(fetchHistoryScan).toHaveBeenCalledWith(scan.id)
+    expect(fetchLandScans).toHaveBeenLastCalledWith(east.id)
+    expect(recent.getAttribute('aria-current')).toBe('page')
+    await click(button('Back to Land'))
+    expect(container.querySelector('h1').textContent).toContain(east.name)
+  })
+
   test('failed land creation keeps the form open with an error', async () => {
     createLand.mockRejectedValue(new Error('Could not create land'))
     await click(button('Create Land'))

@@ -4,7 +4,7 @@ import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from services.database import get_scan, update_scan_payload
+from services.database import get_scan, get_scan_image, update_scan_payload
 from services.report_builder import build_simulation_summary
 from services.simulate_future_heatmap import grid_to_risk_map, simulate_future_steps
 from services.visualization import draw_heatmap_to_bytes
@@ -63,13 +63,13 @@ def _render_simulation_frames(scan_id):
         update_scan_payload(scan_id, payload)
         return False
 
-    source_image_path = None
-    if source_image_name:
+    source_image = get_scan_image(scan_id, 'source')
+    if source_image is None and source_image_name:
         candidate = os.path.join(SOURCE_DIR, source_image_name)
         if os.path.exists(candidate):
-            source_image_path = candidate
+            source_image = candidate
 
-    if source_image_path is None and not initial_frame_b64:
+    if source_image is None:
         logger.warning("Simulation render failed for scan %s - no source image", scan_id)
         payload["simulation_frames_status"] = "error"
         update_scan_payload(scan_id, payload)
@@ -87,12 +87,12 @@ def _render_simulation_frames(scan_id):
         update_scan_payload(scan_id, payload)
 
         frame_b64_list = [initial_frame_b64] if initial_frame_b64 else []
-        future_steps = simulate_future_steps(initial_heatmap, steps=12)
+        future_steps = simulate_future_steps(initial_heatmap, steps=DEFAULT_SIMULATION_EXPECTED_FRAMES - 1)
 
         for idx, step_heatmap in enumerate(future_steps, start=1):
             step_risk_map = grid_to_risk_map(step_heatmap, width, height)
             img_bytes = draw_heatmap_to_bytes(
-                source_image_path,
+                source_image,
                 step_risk_map,
                 [],
                 week=idx,

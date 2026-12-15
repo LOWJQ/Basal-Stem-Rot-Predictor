@@ -69,13 +69,16 @@ export default function UploadSection({ onAnalyze, isLoading, error }) {
         }}>
           <figure className="scan-upload-preview">
             <img src={pendingEntry.preview} alt="Selected drone image" />
-            <figcaption>{pendingEntry.file.name}</figcaption>
+            <figcaption>
+              <span>{pendingEntry.file.name}</span>
+              <button type="button" className="scan-change-image" onClick={openFilePicker} disabled={busy}>Change image</button>
+            </figcaption>
           </figure>
           <div className="scan-upload-location">
             <h2 ref={reviewRef} tabIndex={-1}>Check the location</h2>
             <p id="scan-location-help">
               {pendingEntry.exifFound
-                ? 'We found coordinates in your image. Check them before running the scan.'
+                ? (pendingEntry.locationEdited ? 'Location edited manually' : 'GPS from image')
                 : 'This image has no GPS coordinates. Enter the location below, or leave both fields blank to use the default location (Kuala Lumpur).'}
             </p>
             <div className="scan-upload-coordinates">
@@ -88,7 +91,9 @@ export default function UploadSection({ onAnalyze, isLoading, error }) {
                     value={pendingEntry[name] ?? ''} disabled={busy}
                     onChange={(event) => {
                       const value = event.target.value
-                      setPendingEntry((entry) => ({ ...entry, [name]: value }))
+                      setPendingEntry((entry) => ({
+                        ...entry, [name]: value, locationEdited: entry.locationEdited || name !== 'altitude',
+                      }))
                     }} />
                 </div>
               ))}
@@ -97,9 +102,6 @@ export default function UploadSection({ onAnalyze, isLoading, error }) {
             <div className="scan-upload-actions">
               <button type="submit" className="button-dark scan-primary-action" disabled={busy}>
                 {isLoading ? 'Analysing…' : 'Run Analysis'} <ArrowRight size={17} aria-hidden="true" />
-              </button>
-              <button type="button" className="button-secondary" onClick={openFilePicker} disabled={busy}>
-                Change image
               </button>
             </div>
           </div>
@@ -122,7 +124,7 @@ export default function UploadSection({ onAnalyze, isLoading, error }) {
           <div className="scan-upload-help">
             <h2>Before you scan</h2>
             <p id="scan-upload-limits">Use one JPEG or PNG image under 10&nbsp;MB.</p>
-            <p>We’ll read the GPS coordinates if your image has them. You can check or edit the location before running the scan.</p>
+            <p>You’ll confirm the location before running the scan.</p>
             <a className="scan-sample-link" href={sampleUrl}>
               <Download size={16} aria-hidden="true" /> Download a sample image
             </a>

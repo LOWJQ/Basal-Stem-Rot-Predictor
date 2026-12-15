@@ -4,6 +4,8 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
 
+from services import postgres
+
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "history.db")
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 DB_TIMEOUT_SECONDS = 30
@@ -11,16 +13,31 @@ DB_TIMEOUT_SECONDS = 30
 
 @contextmanager
 def _connect(row_factory=None):
+    if postgres.configured():
+        with postgres.connect() as conn:
+            yield PostgresScanConnection(conn)
+        return
+
     conn = sqlite3.connect(DB_PATH, timeout=DB_TIMEOUT_SECONDS)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout = 30000")
-    if row_factory is not None:
-        conn.row_factory = row_factory
+    conn.row_factory = row_factory or sqlite3.Row
     try:
         with conn:
             yield conn
     finally:
         conn.close()
+
+
+class PostgresScanConnection:
+    """Run the shared scan queries against account-owned PostgreSQL tables."""
+
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, statement, params=()):
+        statement = statement.replace('device_id', 'owner_id').replace('?', '%s')
+        return self.connection.execute(statement, params)
 
 
 def _ensure_column(conn, table_name, column_name, column_definition):
@@ -35,6 +52,9 @@ def _ensure_column(conn, table_name, column_name, column_definition):
 
 
 def init_db():
+    if postgres.configured():
+        postgres.migrate()
+        return
     with _connect() as conn:
         conn.execute("BEGIN")
         conn.execute("""
@@ -92,8 +112,9 @@ def _insert_land(conn, name, device_id, lat=None, lon=None):
     cursor = conn.execute("""
         INSERT INTO lands (name, lat, lon, device_id, created_at)
         VALUES (?, ?, ?, ?, ?)
+        RETURNING id
     """, (name, lat, lon, device_id, datetime.utcnow().isoformat()))
-    return cursor.lastrowid
+    return cursor.fetchone()['id']
 
 
 def create_land(name, device_id):
@@ -113,6 +134,7 @@ def save_scan(
     device_id=None,
     thumbnail=None,
     land_id=None,
+    images=None,
 ):
     high   = sum(1 for c in heatmap if c["risk"] == "high")
     medium = sum(1 for c in heatmap if c["risk"] == "medium")
@@ -134,8 +156,8 @@ def save_scan(
             if land is None:
                 raise ValueError("Land not found")
             conn.execute(
-                "UPDATE lands SET lat = COALESCE(lat, ?), lon = COALESCE(lon, ?) WHERE id = ?",
-                (lat, lon, land_id),
+                "UPDATE lands SET lat = COALESCE(lat, ?), lon = COALESCE(lon, ?) WHERE id = ? AND device_id = ?",
+                (lat, lon, land_id, device_id),
             )
         if payload is not None:
             payload = {**payload, "land_id": land_id}
@@ -144,6 +166,7 @@ def save_scan(
             (timestamp, title, lat, lon, altitude, infected_count, avg_risk_score,
             high_cells, medium_cells, low_cells, env_summary, payload, device_id, land_id, thumbnail)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            RETURNING id
         """, (
             datetime.utcnow().isoformat(),
             title,
@@ -157,7 +180,11 @@ def save_scan(
             land_id,
             thumbnail,
         ))
-        return cursor.lastrowid
+        scan_id = cursor.fetchone()['id']
+        if images and postgres.configured():
+            for kind, data in images.items():
+                conn.execute('INSERT INTO scan_images (scan_id, kind, image) VALUES (?, ?, ?)', (scan_id, kind, data))
+        return scan_id
 
 
 def _deserialize_scan(row, include_payload=False):
@@ -241,7 +268,7 @@ def get_lands(device_id):
             LEFT JOIN scans s ON s.land_id = l.id
             WHERE l.device_id = ?
             GROUP BY l.id
-            ORDER BY COALESCE(last_scan_at, l.created_at) DESC
+            ORDER BY COALESCE(MAX(s.timestamp), l.created_at) DESC
         """, (device_id,)).fetchall()
         return [dict(row) for row in rows]
 
@@ -279,15 +306,33 @@ def get_scans_by_land(land_id, include_payload=False):
         return [_deserialize_scan(row, include_payload=include_payload) for row in rows]
 
 
-def get_scan(scan_id):
+def get_scan(scan_id, owner_id=None):
+    query = 'SELECT * FROM scans WHERE id = ?'
+    params = (scan_id,)
+    if owner_id is not None:
+        query += ' AND device_id = ?'
+        params += (owner_id,)
     with _connect(sqlite3.Row) as conn:
-        row = conn.execute(
-            "SELECT * FROM scans WHERE id = ?",
-            (scan_id,),
-        ).fetchone()
+        row = conn.execute(query, params).fetchone()
         if row is None:
             return None
         return _deserialize_scan(row, include_payload=True)
+
+
+def get_scan_image(scan_id, kind, owner_id=None):
+    if not postgres.configured():
+        return None
+    query = '''
+        SELECT i.image FROM scan_images i JOIN scans s ON s.id = i.scan_id
+        WHERE i.scan_id = ? AND i.kind = ?
+    '''
+    params = (scan_id, kind)
+    if owner_id is not None:
+        query += ' AND s.device_id = ?'
+        params += (owner_id,)
+    with _connect() as conn:
+        row = conn.execute(query, params).fetchone()
+    return bytes(row['image']) if row else None
 
 
 def update_scan_payload(scan_id, payload):
@@ -316,6 +361,6 @@ def delete_scan(scan_id):
         )
         return cursor.rowcount > 0
 
-def delete_all_scans():
+def delete_all_scans(owner_id):
     with _connect() as conn:
-        conn.execute("DELETE FROM scans")
+        conn.execute("DELETE FROM scans WHERE device_id = ?", (owner_id,))

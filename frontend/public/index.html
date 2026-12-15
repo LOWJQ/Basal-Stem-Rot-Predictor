@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
   <title>PalmGuard AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,14 +13,14 @@
   <script>
     ; (() => {
       const params = new URLSearchParams(window.location.search)
-      const isAnalysisView = params.get('view') === 'analysis'
+      const isAnalysisView = ['analysis', 'login', 'register', 'forgot', 'reset'].includes(params.get('view')) || params.has('code') || params.has('error') || params.has('error_code')
       document.documentElement.dataset.view = isAnalysisView ? 'analysis' : 'landing'
     })()
   </script>
 </head>
 
 <body>
-  <div id="landing-page" class="landing-page" style="--landing-hero-image: url('./Palm_Oil_Background_IMG.jpg')">
+  <div id="landing-page" class="landing-page" style="--landing-hero-image: url('/Palm_Oil_Background_IMG.jpg')">
     <header class="landing-nav">
       <div class="brand-lockup" aria-label="PalmGuard AI">
         <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -34,9 +35,9 @@
       <nav class="nav-links">
         <a class="nav-link" href="#how-it-works">How It Works</a>
         <a class="nav-link" href="#impact">Impact</a>
-        <button class="pill-button solid" type="button" onclick="goToAnalysis()">
+        <a class="pill-button solid" href="/?view=login">
           Get Started
-        </button>
+        </a>
       </nav>
     </header>
 
@@ -60,10 +61,9 @@
           </p>
 
           <div class="hero-cta-wrap">
-            <button class="pill-button solid hero-cta" type="button" onclick="goToAnalysis()">
+            <a class="pill-button solid hero-cta" href="/?view=login">
               Get Started &rarr;
-            </button>
-            <div class="hero-note">No account required &middot; Free to try</div>
+            </a>
           </div>
         </div>
       </section>
@@ -218,10 +218,6 @@
     const contactTrigger = document.getElementById('contact-trigger')
     const contactClose = document.getElementById('contact-close')
     const contactDialog = contactModal?.querySelector('.contact-modal')
-
-    function goToAnalysis() {
-      window.location.href = 'analysis.html'
-    }
 
     function openContactModal() {
       if (contactModal) {
