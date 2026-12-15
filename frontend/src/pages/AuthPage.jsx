@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Eye, EyeOff, Leaf, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { accountRequest } from '../services/accountApi'
+import { PRODUCT_NAME } from '../brand'
 import './AuthPage.css'
 
 export const loginUrl = '/?view=login'
@@ -10,7 +11,7 @@ const copy = {
   login: { title: 'Log in', button: 'Log in' },
   register: { title: 'Create account', button: 'Create account' },
   forgot: { title: 'Forgot password?', button: 'Send reset link', description: 'Enter your email and we’ll send you a link to reset your password.' },
-  reset: { title: 'Reset password', button: 'Save password', description: 'Choose a new password for your PalmGuard account.' },
+  reset: { title: 'Reset password', button: 'Save password', description: 'Choose a new password for your account.' },
 }
 
 export function AuthLayout({ title, status, children }) {
@@ -19,9 +20,9 @@ export function AuthLayout({ title, status, children }) {
       <div className="auth-card">
         <div className="auth-photo" aria-hidden="true" style={{ backgroundImage: 'url(/Palm_Oil_Background_IMG.jpg)' }} />
         <section className="auth-content" aria-labelledby="auth-heading">
-          <a className="auth-brand" href="/" aria-label="PalmGuard home">
+          <a className="auth-brand" href="/" aria-label={`${PRODUCT_NAME} home`}>
             <Leaf size={24} fill="currentColor" aria-hidden="true" />
-            <span>PalmGuard</span>
+            <span>{PRODUCT_NAME}</span>
           </a>
           <h1 id="auth-heading">{title}</h1>
           {status && <p className="auth-notice" role="status">{status}</p>}

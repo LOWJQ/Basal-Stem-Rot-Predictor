@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch } from './api'
+import { PRODUCT_NAME } from '../brand'
 
 const WORD_TYPE_DELAY_MS = 110
 const COLLAPSE_THRESHOLD = 10
@@ -64,7 +65,7 @@ function buildCurrentScanPayload(result) {
 function AgentMessage({ text }) {
   return (
     <div className="agent-chat-msg-agent">
-      <div className="agent-chat-msg-label">PalmGuard AI</div>
+      <div className="agent-chat-msg-label">{PRODUCT_NAME}</div>
       <div className="agent-chat-bubble-agent">{text}</div>
     </div>
   )
@@ -212,7 +213,7 @@ export default function AgentChat({ result, prevScan }) {
 
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data?.error || data?.warning || 'Unable to get a response from PalmGuard AI.')
+        throw new Error(data?.error || data?.warning || 'Unable to get a response from the assistant.')
       }
 
       await revealAgentReply(data?.reply || data?.warning || 'No response received.')
@@ -234,7 +235,7 @@ export default function AgentChat({ result, prevScan }) {
     <div className="agent-chat-wrap">
       <div className="agent-chat-header">
         <div className="agent-chat-dot" />
-        <span className="agent-chat-title">PalmGuard AI Agent</span>
+        <span className="agent-chat-title">{PRODUCT_NAME} assistant</span>
         <span className="agent-chat-subtitle">Context-aware - remembers this plot</span>
       </div>
 

@@ -1,426 +1,111 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <title>PalmGuard AI</title>
+  <meta name="description" content="Use drone imagery to screen oil palm for signs of basal stem rot and see which areas to inspect first." />
+  <title>Basal Stem Rot Predictor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@900&amp;family=Inter:wght@300;400;500&amp;family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="%PUBLIC_URL%/app.css" />
+  <link rel="stylesheet" href="%PUBLIC_URL%/landing/editorial.css" />
   <script>
-    ; (() => {
+    ;(() => {
       const params = new URLSearchParams(window.location.search)
-      const isAnalysisView = ['analysis', 'login', 'register', 'forgot', 'reset'].includes(params.get('view')) || params.has('code') || params.has('error') || params.has('error_code')
-      document.documentElement.dataset.view = isAnalysisView ? 'analysis' : 'landing'
+      const views = ['analysis', 'login', 'register', 'forgot', 'reset']
+      const opensApp = views.includes(params.get('view')) || ['code', 'error', 'error_code'].some((key) => params.has(key))
+      document.documentElement.dataset.view = opensApp ? 'analysis' : 'landing'
     })()
   </script>
 </head>
-
 <body>
-  <div id="landing-page" class="landing-page" style="--landing-hero-image: url('/Palm_Oil_Background_IMG.jpg')">
-    <header class="landing-nav">
-      <div class="brand-lockup" aria-label="PalmGuard AI">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M6.2 17.6c4.5-1.1 8-4.3 10.2-9.4.7 4.2-.5 7.7-3.4 10.5-2.4 2.3-5.5 3.6-8.7 3.8 1-1.7 1.7-3.3 1.9-4.9Z"
-            fill="currentColor" />
-          <path d="M13.7 4.5c-2 5.3-5.5 8.8-10.5 10.4 2.6-3.8 6-7.2 10.5-10.4Z" fill="currentColor" opacity="0.7" />
-        </svg>
-        <span>PalmGuard</span>
-      </div>
-
-      <nav class="nav-links">
-        <a class="nav-link" href="#how-it-works">How It Works</a>
-        <a class="nav-link" href="#impact">Impact</a>
-        <a class="pill-button solid" href="/?view=login">
-          Get Started
-        </a>
+  <div class="field-editorial" id="landing-page">
+    <header class="field-editorial__masthead field-editorial__inset">
+      <a class="field-editorial__brand" href="/">Basal Stem Rot Predictor</a>
+      <nav class="field-editorial__nav" aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#sample-result">Sample result</a>
+        <a class="field-editorial__action" href="/?view=login">Get started</a>
       </nav>
     </header>
 
     <main>
-      <section class="hero-section">
-        <div class="hero-content">
-          <p class="hero-kicker">Powered by AI &middot; Built for plantations</p>
-          <h1 class="hero-title">
-            The Intelligent Platform to
-            <br>
-            Detect, Analyze, and Predict
-            <br>
-            Palm Oil Basal Stem Rot
-            </br>
-          </h1>
-          <p class="hero-subtitle">
-            From drone image to treatment plan.
-            <br>
-            Detect and Predict Ganoderma infection before it spreads.
-            </br>
-          </p>
-
-          <div class="hero-cta-wrap">
-            <a class="pill-button solid hero-cta" href="/?view=login">
-              Get Started &rarr;
-            </a>
-          </div>
+      <section class="field-editorial__intro field-editorial__inset" aria-labelledby="field-title">
+        <h1 id="field-title"><span>Basal Stem Rot </span><span>Predictor</span></h1>
+        <div class="field-editorial__standfirst">
+          <p>Screen oil palm from drone imagery and see which areas to inspect first.</p>
+          <a href="#sample-result">View sample result</a>
         </div>
       </section>
 
-      <section class="trusted-strip" id="features">
-        <p class="trusted-label">Powered By</p>
-        <div class="trusted-grid">
-          <div class="trusted-badge">YOLOv8</div>
-          <div class="trusted-badge">OpenWeather</div>
-          <div class="trusted-badge">AgroMonitoring</div>
-          <div class="trusted-badge">Gemini</div>
-          <div class="trusted-badge">LangChain</div>
-        </div>
-      </section>
+      <figure class="field-editorial__panorama">
+        <picture>
+          <source media="(max-width: 700px)" srcset="%PUBLIC_URL%/landing/plantation-small.webp" />
+          <img src="%PUBLIC_URL%/landing/plantation.webp" width="1902" height="827"
+            alt="An aerial view of oil palms and a winding plantation road at sunrise"
+            fetchpriority="high" />
+        </picture>
+        <figcaption class="field-editorial__inset">Oil palm plantation · Illustrative image</figcaption>
+      </figure>
 
-      <section class="how-section" id="how-it-works">
-        <div class="section-inner">
-          <h2 class="section-title">From drone to diagnosis in minutes</h2>
-          <div class="card-grid">
-            <article class="step-card">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </div>
-              <div class="step-number">01. Upload</div>
-              <h3 class="step-title">Upload</h3>
-              <p class="step-copy">
-                Drop in your drone images. GPS coordinates are extracted automatically.
-              </p>
-            </article>
+      <div class="field-editorial__features field-editorial__inset">
+        <section id="how-it-works" aria-labelledby="field-workflow-title">
+          <h2 id="field-workflow-title">How it works</h2>
+          <ol class="field-editorial__steps" role="list">
+            <li><span aria-hidden="true">01</span> Upload a drone image</li>
+            <li><span aria-hidden="true">02</span> Confirm the location</li>
+            <li><span aria-hidden="true">03</span> Review inspection priorities</li>
+          </ol>
+        </section>
 
-            <article class="step-card">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M4.5 12a7.5 7.5 0 1 1 15 0 7.5 7.5 0 0 1-15 0Zm7.5-3v3l2 2" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+        <section id="sample-result" class="field-editorial__sample" aria-labelledby="field-sample-title">
+          <h2 id="field-sample-title">Sample result</h2>
+          <figure>
+            <div class="field-editorial__map">
+              <img src="%PUBLIC_URL%/landing/sample-plot.webp" width="960" height="720" loading="lazy" decoding="async"
+                alt="A drone view of oil palms divided into a six-by-six inspection grid" />
+              <div class="field-editorial__map-overlay" aria-hidden="true">
+                <span class="field-editorial__zone" style="grid-area: 2 / 5"></span>
+                <span class="field-editorial__zone field-editorial__zone--selected" style="grid-area: 2 / 3"></span>
+                <span class="field-editorial__zone" style="grid-area: 3 / 6"></span>
+                <span class="field-editorial__marker" style="left: 14%; top: 22%"></span>
+                <span class="field-editorial__marker" style="left: 17%; top: 48%"></span>
+                <span class="field-editorial__marker" style="left: 42%; top: 25%"></span>
+                <span class="field-editorial__marker" style="left: 48%; top: 77%"></span>
+                <span class="field-editorial__marker" style="left: 84%; top: 70%"></span>
               </div>
-              <div class="step-number">02. Enrich</div>
-              <h3 class="step-title">Enrich</h3>
-              <p class="step-copy">
-                Real-time weather, humidity and soil data is pulled for your exact location.
-              </p>
-            </article>
-
-            <article class="step-card" id="docs">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M8 5.5h6l3 3V18.5A1.5 1.5 0 0 1 15.5 20h-7A1.5 1.5 0 0 1 7 18.5v-11A2 2 0 0 1 9 5.5Zm5 0v3h3"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+            </div>
+            <figcaption>
+              <div class="field-editorial__zone-summary">
+                <strong>Zone B3</strong>
+                <span><mark>High priority</mark></span>
               </div>
-              <div class="step-number">03. Analyse</div>
-              <h3 class="step-title">Analyse</h3>
-              <p class="step-copy">
-                Detects infections, combines environmental data, and tells you what to do next.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="impact-section" id="impact">
-        <div class="section-inner">
-          <h2 class="section-title">Why This Matters</h2>
-          <div class="card-grid">
-            <article class="step-card">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M12 3v18M7.5 7.5c0-1.9 2-3.5 4.5-3.5s4.5 1.6 4.5 3.5-2 3.5-4.5 3.5-4.5 1.6-4.5 3.5S9.5 18 12 18s4.5-1.6 4.5-3.5"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </div>
-              <div class="step-number">Global Supply</div>
-              <h3 class="step-title impact-value">30%</h3>
-              <p class="step-copy">of global edible oil supply depends on palm oil</p>
-            </article>
-
-            <article class="step-card">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M4 18h16M6.5 15.5V9.8c0-.4.2-.8.5-1.1l4-3.8a1.5 1.5 0 0 1 2.1 0l4 3.8c.3.3.5.7.5 1.1v5.7M9 12h6"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </div>
-              <div class="step-number">Annual Loss</div>
-              <h3 class="step-title impact-value">RM1.5B</h3>
-              <p class="step-copy">lost annually in Malaysia from BSR alone</p>
-            </article>
-
-            <article class="step-card">
-              <div class="step-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M5 18.5c5.5-5.8 8.8-10 10-12.5 2.1 3 3.3 6 4 9.2-4.7.6-9.4 1.7-14 3.3Z"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </div>
-              <div class="step-number">Plantation Impact</div>
-              <h3 class="step-title impact-value">200K</h3>
-              <p class="step-copy">hectares already affected across Malaysian plantations</p>
-            </article>
-          </div>
-        </div>
-      </section>
+              <span class="field-editorial__screening-note">Preliminary screening</span>
+            </figcaption>
+          </figure>
+        </section>
+      </div>
     </main>
 
-    <footer class="footer">
-      <div class="footer-inner">
-        <div class="footer-links">
-          <a href="#how-it-works">How It Works</a>
-          <a href="#impact">Impact</a>
-          <button type="button" class="footer-link-button" id="contact-trigger">Contact</button>
-        </div>
-        <div class="footer-meta">&copy; 2026 PalmGuard AI</div>
-      </div>
+    <footer class="field-editorial__footer field-editorial__inset">
+      <a class="field-editorial__brand" href="/">Basal Stem Rot Predictor</a>
+      <button type="button" id="field-contact-trigger" aria-haspopup="dialog">Contact</button>
     </footer>
 
-    <div class="contact-modal-backdrop" id="contact-modal" hidden>
-      <div class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
-        <div class="contact-modal-header">
-          <h2 id="contact-modal-title">Contact</h2>
-          <button type="button" class="contact-modal-close" id="contact-close">Close</button>
-        </div>
-        <div class="contact-modal-body">
-          <p class="contact-modal-item">Email: 225328@student.upm.edu.my</p>
-          <p class="contact-modal-item">Phone: 010-8855813</p>
-        </div>
-      </div>
-    </div>
+    <dialog class="field-editorial__contact" id="field-contact-dialog" aria-labelledby="field-contact-title">
+      <h2 id="field-contact-title">Contact</h2>
+      <p><a href="mailto:225328@student.upm.edu.my">225328@student.upm.edu.my</a></p>
+      <p><a href="tel:+60108855813">010-8855813</a></p>
+      <form method="dialog"><button autofocus class="field-editorial__action">Close</button></form>
+    </dialog>
   </div>
-
   <div id="root"></div>
   <script>
-    const contactModal = document.getElementById('contact-modal')
-    const contactTrigger = document.getElementById('contact-trigger')
-    const contactClose = document.getElementById('contact-close')
-    const contactDialog = contactModal?.querySelector('.contact-modal')
-
-    function openContactModal() {
-      if (contactModal) {
-        contactModal.hidden = false
-      }
-    }
-
-    function closeContactModal() {
-      if (contactModal) {
-        contactModal.hidden = true
-      }
-    }
-
-    contactTrigger?.addEventListener('click', openContactModal)
-    contactClose?.addEventListener('click', closeContactModal)
-    contactModal?.addEventListener('click', closeContactModal)
-    contactDialog?.addEventListener('click', (event) => event.stopPropagation())
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && contactModal && !contactModal.hidden) {
-        closeContactModal()
-      }
-    })
-  </script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const landingNav = document.querySelector('.landing-nav')
-      const heroSection = document.querySelector('.hero-section')
-      const heroKicker = document.querySelector('.hero-kicker')
-      const heroTitle = document.querySelector('.hero-title')
-      const heroSubtitle = document.querySelector('.hero-subtitle')
-      const heroCtaWrap = document.querySelector('.hero-cta-wrap')
-      const scrollCards = [
-        ...document.querySelectorAll('.how-section .step-card, .impact-section .step-card'),
-      ]
-
-      const heroSequence = [
-        { element: heroKicker, delay: 100 },
-        { element: heroSubtitle, delay: 1800 },
-        { element: heroCtaWrap, delay: 2100 },
-      ]
-
-      heroTitle?.classList.add('hero-title-typing-pending')
-
-      heroSequence.forEach(({ element, delay }) => {
-        if (!element) return
-        element.classList.add('anim-fade-up')
-        element.style.setProperty('--fade-up-delay', `${delay}ms`)
-      })
-
-      scrollCards.forEach((card) => {
-        card.classList.add('scroll-reveal')
-      })
-
-      window.setTimeout(() => {
-        landingNav?.classList.add('nav-slide-in')
-        requestAnimationFrame(() => {
-          heroSequence.forEach(({ element }) => {
-            element?.classList.add('is-visible')
-          })
-        })
-      }, 50)
-
-      const startTypewriter = (target) => {
-        if (!target) return
-
-        target.classList.remove('hero-title-typing-pending')
-        const normalizedHtml = target.innerHTML.replace(/<\/br>/gi, '<br>')
-        const textLines = normalizedHtml
-          .split(/<br\s*\/?>/i)
-          .map((segment) => {
-            const decoder = document.createElement('div')
-            decoder.innerHTML = segment
-            return decoder.textContent.replace(/\s+/g, ' ').trim()
-          })
-          .filter(Boolean)
-
-        const fullText = textLines.join('\n')
-        let index = 0
-
-        target.classList.add('typing-active')
-
-        const renderTypedContent = (typedText) => {
-          const safeHtml = typedText
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/\n/g, '<br>')
-          target.innerHTML = `${safeHtml}<span class="hero-type-cursor" aria-hidden="true">|</span>`
-        }
-
-        const typeNextCharacter = () => {
-          renderTypedContent(fullText.slice(0, index))
-
-          if (index >= fullText.length) {
-            target.classList.remove('typing-active')
-            target.innerHTML = fullText
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/\n/g, '<br>')
-            return
-          }
-
-          index += 1
-          window.setTimeout(typeNextCharacter, 55)
-        }
-
-        typeNextCharacter()
-      }
-
-      window.setTimeout(() => {
-        startTypewriter(heroTitle)
-      }, 1000)
-
-      if (heroSection) {
-        heroSection.addEventListener('mousemove', (event) => {
-          const rect = heroSection.getBoundingClientRect()
-          const offsetX = event.clientX - rect.left - rect.width / 2
-          const offsetY = event.clientY - rect.top - rect.height / 2
-          const shiftX = offsetX * -0.02
-          const shiftY = offsetY * -0.02
-
-          heroSection.style.setProperty('--hero-parallax-x', `${shiftX}px`)
-          heroSection.style.setProperty('--hero-parallax-y', `${shiftY}px`)
-        })
-
-        heroSection.addEventListener('mouseleave', () => {
-          heroSection.style.setProperty('--hero-parallax-x', '0px')
-          heroSection.style.setProperty('--hero-parallax-y', '0px')
-        })
-      }
-
-      const animateImpactValue = (element) => {
-        if (!element || element.dataset.countAnimated === 'true') return
-
-        const rawValue = element.textContent.trim()
-        let formatter = (value) => Math.round(value).toString()
-        let endValue = 0
-
-        if (rawValue.endsWith('%')) {
-          endValue = Number.parseFloat(rawValue)
-          formatter = (value) => `${Math.round(value)}%`
-        } else if (/^RM/i.test(rawValue) && rawValue.endsWith('B')) {
-          endValue = Number.parseFloat(rawValue.replace(/[^0-9.]/g, ''))
-          formatter = (value) => `RM${value.toFixed(1)}B`
-        } else if (rawValue.endsWith('K')) {
-          endValue = Number.parseFloat(rawValue)
-          formatter = (value) => `${Math.round(value)}K`
-        }
-
-        const duration = 1600
-        const startTime = performance.now()
-        element.dataset.countAnimated = 'true'
-
-        const easeOutCubic = (progress) => 1 - Math.pow(1 - progress, 3)
-
-        const tick = (now) => {
-          const elapsed = now - startTime
-          const progress = Math.min(elapsed / duration, 1)
-          const eased = easeOutCubic(progress)
-          const currentValue = endValue * eased
-
-          element.textContent = formatter(currentValue)
-
-          if (progress < 1) {
-            requestAnimationFrame(tick)
-          } else {
-            element.textContent = rawValue
-          }
-        }
-
-        requestAnimationFrame(tick)
-      }
-
-      const revealObserver = new IntersectionObserver(
-        (entries, observer) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return
-
-            const target = entry.target
-
-            if (target.classList.contains('step-card')) {
-              const siblings = [...target.parentElement.children]
-              const delay = siblings.indexOf(target) * 120
-              target.style.transitionDelay = `${delay}ms`
-              target.classList.add('is-visible')
-
-              const impactValue = target.querySelector('.impact-value')
-              if (impactValue) {
-                animateImpactValue(impactValue)
-              }
-            }
-
-            observer.unobserve(target)
-          })
-        },
-        { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }
-      )
-
-      scrollCards.forEach((card) => revealObserver.observe(card))
+    document.getElementById('field-contact-trigger').addEventListener('click', () => {
+      document.getElementById('field-contact-dialog').showModal()
     })
   </script>
 </body>
-
 </html>

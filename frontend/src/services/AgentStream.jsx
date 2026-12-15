@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from './api'
+import { PRODUCT_NAME } from '../brand'
 
 export default function AgentStream({ analysisData, onComplete }) {
   const [steps, setSteps] = useState([])
@@ -60,7 +61,7 @@ export default function AgentStream({ analysisData, onComplete }) {
     <div className="agent-stream-wrap">
       <div className="agent-stream-header">
         <div className={`agent-stream-indicator${done ? ' done' : ''}`} />
-        <span className="agent-stream-title">PalmGuard AI Agent - Autonomous Analysis</span>
+        <span className="agent-stream-title">{PRODUCT_NAME} · Scan analysis</span>
       </div>
 
       <div className="agent-stream-steps">

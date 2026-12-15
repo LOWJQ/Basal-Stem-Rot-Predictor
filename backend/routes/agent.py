@@ -259,7 +259,7 @@ def agent_chat():
     recent_conversation = _trim_conversation(conversation, user_message, limit=8)
     current_scan_context = _build_current_scan_context(current_scan)
 
-    system_prompt = f"""You are PalmGuard AI, an expert assistant for palm oil Basal Stem Rot (BSR) monitoring.
+    system_prompt = f"""You are the assistant for Basal Stem Rot Predictor, a tool for monitoring basal stem rot (BSR) in oil palm.
 
 Use three context layers only:
 1. Summarised past scans for this plot.

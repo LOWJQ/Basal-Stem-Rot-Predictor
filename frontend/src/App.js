@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import AuthPage, { AuthLayout, dashboardUrl, loginUrl } from './pages/AuthPage'
 import Home from './pages/Home'
 import { accountRequest } from './services/accountApi'
+import { PRODUCT_NAME } from './brand'
 
 const views = new Set(['login', 'register', 'forgot', 'reset', 'analysis'])
 
@@ -57,7 +58,7 @@ function Workspace() {
   }
 
   if (account) return <Home account={account} onSignOut={signOut} />
-  return <AuthLayout title={error ? 'Account unavailable' : 'Opening PalmGuard'}>
+  return <AuthLayout title={error ? 'Account unavailable' : `Opening ${PRODUCT_NAME}`}>
     {error ? <><p className="auth-error" role="alert">{error}</p><a className="auth-back" href={loginUrl}>Back to log in</a></>
       : <p role="status">Checking your sign-in…</p>}
   </AuthLayout>

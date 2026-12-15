@@ -110,7 +110,7 @@ If you'd like to train the detection model on your own, the dataset used in this
 
 ### Supabase Auth settings
 
-- Keep **Confirm email** enabled. Set the **Site URL** to the canonical PalmGuard origin and add other exact origins used for callbacks under **Authentication → URL Configuration**. For the existing local setup the Site URL is `http://localhost:3000`. For HTTPS hosting, set `BSR_APP_ORIGIN` to the same exact origin and build React with `npm ci` and `npm run build` so Flask can serve the frontend directly. Set `BSR_TRUST_PROXY=1` when Flask is behind a trusted reverse proxy.
+- Keep **Confirm email** enabled. Set the **Site URL** to the canonical Basal Stem Rot Predictor origin and add other exact origins used for callbacks under **Authentication → URL Configuration**. For the existing local setup the Site URL is `http://localhost:3000`. For HTTPS hosting, set `BSR_APP_ORIGIN` to the same exact origin and build React with `npm ci` and `npm run build` so Flask can serve the frontend directly. Set `BSR_TRUST_PROXY=1` when Flask is behind a trusted reverse proxy.
 - To activate **Continue with Google**, create a Google OAuth web client, add the Supabase project’s `https://<project-ref>.supabase.co/auth/v1/callback` to that client’s authorized redirect URIs, and enter its credentials under **Authentication → Sign In / Providers → Google** in Supabase. [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 - Supabase’s default mail delivery is for testing with organization members. Set up custom SMTP before opening email registration and password recovery to outside testers. [Supabase email testing](https://supabase.com/docs/guides/auth/testing-auth-flows)
 

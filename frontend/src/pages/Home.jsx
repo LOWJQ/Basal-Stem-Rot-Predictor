@@ -19,6 +19,7 @@ import SimpleResultsView from '../services/SimpleResultsView'
 import ResultChat from '../services/ResultChat'
 import RenameLandDialog from '../services/RenameLandDialog'
 import AgentStream from '../services/AgentStream'
+import { PRODUCT_NAME } from '../brand'
 import { formatScanTime, parseScanTime } from '../services/scanTime'
 import {
   deleteAllHistoryScans,
@@ -933,7 +934,7 @@ export default function Home({ account, onSignOut }) {
       <aside className="sidebar" data-menu-open={mobileNavOpen}>
         <div className="sidebar-top">
           <div className="sidebar-brand">
-            <div className="sidebar-app-name"><Leaf size={25} strokeWidth={1.6} aria-hidden="true" /> PalmGuard AI</div>
+            <div className="sidebar-app-name"><Leaf size={25} strokeWidth={1.6} aria-hidden="true" /> <span>{PRODUCT_NAME}</span></div>
             <button type="button" className="sidebar-menu-toggle" aria-label="Workspace menu"
               aria-expanded={mobileNavOpen} aria-controls="workspace-navigation workspace-account-navigation"
               onClick={() => setMobileNavOpen((open) => !open)}><Menu size={22} aria-hidden="true" /></button>

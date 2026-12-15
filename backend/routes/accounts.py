@@ -121,7 +121,7 @@ def identity(data):
     name = metadata.get('username') or metadata.get('full_name')
     name = str(name or email.partition('@')[0]).strip()
     name = ''.join(char for char in name if char.isprintable())[:40]
-    return account_id, email, name or 'PalmGuard user'
+    return account_id, email, name or 'User'
 
 
 def start_session(data):

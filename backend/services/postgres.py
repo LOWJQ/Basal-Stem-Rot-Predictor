@@ -43,4 +43,4 @@ if __name__ == '__main__':
     if not configured():
         raise SystemExit('Set BSR_DATABASE_URL and any required BSR_DATABASE_PASSWORD before running the migration.')
     migrate()
-    print('PalmGuard PostgreSQL schema is ready.')
+    print('Basal Stem Rot Predictor PostgreSQL schema is ready.')

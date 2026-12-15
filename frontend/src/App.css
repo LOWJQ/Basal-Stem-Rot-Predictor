@@ -3715,8 +3715,10 @@ html[data-view='analysis'] #landing-page {
 }
 .plantation-workspace .sidebar { min-height: 0; height: 100dvh; gap: 18px; }
 .plantation-workspace .sidebar-top { min-height: 0; }
-.plantation-workspace .sidebar-brand { display: flex; align-items: center; justify-content: space-between; }
+.plantation-workspace .sidebar-brand { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .plantation-workspace .sidebar-app-name { display: flex; align-items: center; gap: 9px; font-size: 1.2rem; font-weight: 650; }
+.plantation-workspace .sidebar-app-name svg,
+.plantation-workspace .sidebar-menu-toggle { flex: 0 0 auto; }
 .plantation-workspace .sidebar-nav { flex: 1 1 auto; flex-direction: column; overflow: auto; scrollbar-width: thin; padding: 2px; }
 .plantation-workspace .sidebar-nav-item { min-height: 42px; text-align: start; border-radius: 7px; }
 .plantation-workspace .sidebar-nav-item.active { background: #dce9d6; color: #173928; }

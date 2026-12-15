@@ -46,7 +46,7 @@ def create_app():
     def protect_api():
         if request.blueprint == accounts_bp.name or request.blueprint in PROTECTED_BLUEPRINTS:
             if request.method in ('POST', 'PATCH', 'PUT', 'DELETE') and not origin_allowed(request.headers.get('Origin')):
-                return jsonify(error='Open PalmGuard from its configured web address.'), 403
+                return jsonify(error='Open Basal Stem Rot Predictor from its configured web address.'), 403
             if request.blueprint in PROTECTED_BLUEPRINTS:
                 return require_account()
 
@@ -64,6 +64,10 @@ def create_app():
     @app.get('/<any(app.css,Palm_Oil_Background_IMG.jpg):filename>')
     def frontend_asset(filename):
         return send_from_directory(FRONTEND, filename)
+
+    @app.get('/landing/<path:filename>')
+    def landing_asset(filename):
+        return send_from_directory(FRONTEND / 'landing', filename)
 
     @app.errorhandler(413)
     def too_large(e):

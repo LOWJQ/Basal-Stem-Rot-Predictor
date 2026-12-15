@@ -23,6 +23,7 @@
 .auth-content a { color: #16492e; font-weight: 650; text-decoration: none; }
 .auth-content a:hover { text-decoration: underline; }
 .auth-brand { display: inline-flex; gap: 8px; align-items: center; font-size: 1.25rem; letter-spacing: -.055em; }
+.auth-brand svg { flex: 0 0 auto; }
 .auth-content h1 { margin: 16px 0 21px; font-size: clamp(1.8rem, 4vw, 2.35rem); line-height: 1.1; letter-spacing: -.055em; }
 .auth-description { margin: -10px 0 20px; color: #344538; line-height: 1.5; }
 .auth-google, .auth-primary {
