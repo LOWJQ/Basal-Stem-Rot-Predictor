@@ -334,7 +334,7 @@ function buildExecutiveSummary(result) {
   return 'No infected trees were directly detected. Continue routine monitoring across the scanned area.'
 }
 
-export default function SimpleResultsView({ result, onReportUpdate, scanActions, scanContext, comparison }) {
+export default function SimpleResultsView({ result, scanActions, scanContext, comparison }) {
   const cellDetailsRef = useRef(null)
   const mapVisualRef = useRef(null)
   const cellContentRef = useRef(null)
@@ -552,7 +552,6 @@ export default function SimpleResultsView({ result, onReportUpdate, scanActions,
               const reportResponse = await fetchHistoryReport(result.history_id)
               if (reportResponse?.report) {
                 setLocalReport(reportResponse.report)
-                if (onReportUpdate) onReportUpdate(reportResponse.report)
               }
             } catch {
             }

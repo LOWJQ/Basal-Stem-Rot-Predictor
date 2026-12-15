@@ -24,7 +24,7 @@ function resolveApiBase() {
   return isLocalhost ? LOCAL_API_BASE : DEPLOYED_API_BASE
 }
 
-const API_BASE = resolveApiBase()
+export const API_BASE = resolveApiBase()
 
 async function parseResponse(response, fallbackMessage) {
   let data = {}
@@ -96,28 +96,6 @@ export function getHistoryReportPdfUrl(scanId) {
 
 export function getHistoryReportExcelUrl(scanId) {
   return `${API_BASE}/history/${scanId}/report/excel`
-}
-
-export async function renameHistoryScan(scanId, title) {
-  const response = await fetch(`${API_BASE}/history/${scanId}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Device-Id': getDeviceId(),
-    },
-    body: JSON.stringify({ title }),
-  })
-
-  return parseResponse(response, 'Failed to rename history entry')
-}
-
-export async function deleteHistoryScan(scanId) {
-  const response = await fetch(`${API_BASE}/history/${scanId}`, {
-    method: 'DELETE',
-    headers: { 'X-Device-Id': getDeviceId() },
-  })
-
-  return parseResponse(response, 'Failed to delete history entry')
 }
 
 export async function deleteAllHistoryScans() {

@@ -111,7 +111,7 @@ def history_report_excel(scan_id):
     if report is None or heatmap is None:
         return jsonify({"error": "Report data not available for this scan"}), 404
 
-    excel_buffer = build_report_excel(payload, report)
+    excel_buffer = build_report_excel(payload)
     filename = f"bsr-data-{scan_id}.xlsx"
     return send_file(
         excel_buffer,

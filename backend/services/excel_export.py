@@ -72,7 +72,7 @@ def _write_headers(sheet, headers):
         cell.font = Font(bold=True)
 
 
-def build_report_excel(payload, report=None):
+def build_report_excel(payload):
     workbook = Workbook()
     areas_sheet = workbook.active
     areas_sheet.title = "Areas"

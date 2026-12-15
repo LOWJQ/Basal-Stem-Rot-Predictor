@@ -169,13 +169,7 @@ def predict():
         infected_points = detect_infected(temp_path)
         grid_coords = generate_grid_coordinates(lat, lon, altitude)
 
-        samples = sample_environment(
-            grid_coords,
-            infected_points,
-            get_env_cached,
-            width,
-            height,
-        )
+        samples = sample_environment(grid_coords, get_env_cached)
 
         env_grid = interpolate_env(grid_coords, samples)
         env_grid = apply_infection_env_variation(
@@ -184,7 +178,7 @@ def predict():
             width,
             height,
         )
-        risk_map = generate_risk_map(infected_points, width, height, env_grid)
+        risk_map = generate_risk_map(infected_points, width, height)
 
         heatmap_grid, flat_heatmap = generate_heatmap_grid(
             risk_map,
@@ -193,26 +187,16 @@ def predict():
             grid_coords,
         )
 
-        heatmap_now = [
-            [{**cell, "factors": dict(cell["factors"])} for cell in row]
-            for row in heatmap_grid
-        ]
-
         output_name = f"output_{uuid.uuid4().hex}.jpg"
         output_path = os.path.join(OUTPUT_DIR, output_name)
         risk_map_now = grid_to_risk_map(heatmap_grid, width, height)
 
-        output_image = draw_heatmap(
+        draw_heatmap(
             temp_path,
             risk_map_now,
             infected_points,
-            env_grid,
             output_path,
         )
-
-        if output_image is None:
-            logger.error("draw_heatmap returned None; image processing failed")
-            return jsonify({"error": "Failed to process image"}), 400
 
         thumbnail = generate_thumbnail(output_path)
 
@@ -240,7 +224,7 @@ def predict():
             "image_size": {"width": width, "height": height},
             "infected_points": infected_points,
             "heatmap": flat_heatmap,
-            "heatmap_grid": heatmap_now,
+            "heatmap_grid": heatmap_grid,
             "grid_coordinates": grid_coords,
             "environment_summary": {
                 "sampled_points": len(samples),

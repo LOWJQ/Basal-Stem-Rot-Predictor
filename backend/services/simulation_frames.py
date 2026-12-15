@@ -95,7 +95,6 @@ def _render_simulation_frames(scan_id):
                 source_image_path,
                 step_risk_map,
                 [],
-                env_grid,
                 week=idx,
             )
             if img_bytes:
@@ -128,7 +127,7 @@ def _background_render(scan_id):
         _clear_render_active(scan_id)
 
 
-def submit_simulation_frame_render(scan_id, base_url=None):
+def submit_simulation_frame_render(scan_id):
     if not _mark_render_active(scan_id):
         return False
     try:

@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-
-const API_BASE = (() => {
-  if (process.env.REACT_APP_API_BASE_URL) return process.env.REACT_APP_API_BASE_URL
-  const h = window.location.hostname
-  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'
-    ? 'http://127.0.0.1:5000'
-    : 'https://divine-surprise-production-58e6.up.railway.app'
-})()
+import { API_BASE } from './api'
 
 export default function AgentStream({ analysisData, onComplete }) {
   const [steps, setSteps] = useState([])

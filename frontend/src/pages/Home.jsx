@@ -56,12 +56,10 @@ export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isDeletingAllHistory, setIsDeletingAllHistory] = useState(false)
   const [isDeleteAllConfirmOpen, setIsDeleteAllConfirmOpen] = useState(false)
-  const [agentStreamData, setAgentStreamData] = useState(null)
   const [showAgentStream, setShowAgentStream] = useState(false)
   const [newLandId, setNewLandId] = useState(null)
   const [landNameInput, setLandNameInput] = useState('')
   const [isSavingLandName, setIsSavingLandName] = useState(false)
-  const [landNameSaved, setLandNameSaved] = useState(false)
   const [landMenuOpenId, setLandMenuOpenId] = useState(null)
   const [renamingLandId, setRenamingLandId] = useState(null)
   const [renamingLandValue, setRenamingLandValue] = useState('')
@@ -75,7 +73,7 @@ export default function Home() {
   const [selectedScanId, setSelectedScanId] = useState(null)
   const [selectedScanResult, setSelectedScanResult] = useState(null)
   const [isLoadingScan, setIsLoadingScan] = useState(false)
-  const workspaceView = showAgentStream && agentStreamData ? 'progress'
+  const workspaceView = showAgentStream && currentResult ? 'progress'
     : currentResult || (selectedScanResult && selectedLandId !== null) ? 'results'
     : isCreatingLand ? 'create'
     : isUploadingImage ? 'upload'
@@ -90,9 +88,12 @@ export default function Home() {
     try {
       setIsLandsLoading(true)
       const response = await fetchLands()
-      setLands(response.lands || [])
+      const updatedLands = response.lands || []
+      setLands(updatedLands)
+      return updatedLands
     } catch (err) {
       setError(err.message)
+      return []
     } finally {
       setIsLandsLoading(false)
     }
@@ -149,12 +150,10 @@ export default function Home() {
   }, [selectedLandId])
 
   const resetToNewAnalysis = (landId = null) => {
-    setAgentStreamData(null)
     setShowAgentStream(false)
     setCurrentResult(null)
     setNewLandId(null)
     setLandNameInput('')
-    setLandNameSaved(false)
     setSelectedLandId(null)
     setSelectedScanId(null)
     setSelectedScanResult(null)
@@ -197,7 +196,6 @@ export default function Home() {
       setSelectedLandId(null)
       setSelectedScanId(null)
       setSelectedScanResult(null)
-      setAgentStreamData(null)
       setShowAgentStream(false)
 
       const response = await predictScan(buildAnalysisFormData(entry, uploadLandId))
@@ -205,9 +203,7 @@ export default function Home() {
 
       setCurrentResult(result)
       setIsUploadingImage(false)
-      setAgentStreamData(result)
       setShowAgentStream(true)
-      setLandNameSaved(false)
 
       if (result?.land_id) {
         const scansResponse = await fetchLandScans(result.land_id)
@@ -216,19 +212,12 @@ export default function Home() {
         setLandScans([])
       }
 
-      await loadLands()
       const landId = result?.land_id ?? null
-      if (landId) {
-        const updatedLands = await fetchLands()
-        const matchedLand = (updatedLands.lands || []).find((land) => land.id === landId)
-        setLands(updatedLands.lands || [])
-        if (matchedLand && !matchedLand.name) {
-          setNewLandId(landId)
-          setLandNameInput('')
-          setLandNameSaved(false)
-        } else {
-          setNewLandId(null)
-        }
+      const updatedLands = await loadLands()
+      const scannedLand = updatedLands.find((land) => land.id === landId)
+      if (scannedLand && !scannedLand.name) {
+        setNewLandId(landId)
+        setLandNameInput('')
       } else {
         setNewLandId(null)
       }
@@ -265,7 +254,6 @@ export default function Home() {
       setIsSavingLandName(true)
       await renameLand(newLandId, landNameInput.trim())
       await loadLands()
-      setLandNameSaved(true)
       setNewLandId(null)
     } catch (err) {
       setError(err.message)
@@ -321,12 +309,10 @@ export default function Home() {
     setCurrentResult(null)
     setNewLandId(null)
     setLandNameInput('')
-    setLandNameSaved(false)
     setLandMenuOpenId(null)
     setRenamingLandId(null)
     setRenamingLandValue('')
     setDeleteConfirmLandId(null)
-    setAgentStreamData(null)
     setShowAgentStream(false)
     setError('')
   }
@@ -556,7 +542,7 @@ export default function Home() {
           </div>
 
           <AgentStream
-            analysisData={agentStreamData}
+            analysisData={currentResult}
             onComplete={() => setShowAgentStream(false)}
           />
         </section>
@@ -574,7 +560,7 @@ export default function Home() {
           <SimpleResultsView result={currentResult} scanActions={
             <ResultChat key={currentResult.history_id} result={currentResult}
               prevScan={getPrevScan(landScans, currentResult.history_id)} />
-          } scanContext={newLandId && !landNameSaved ? (
+          } scanContext={newLandId ? (
                 <div className="new-land-banner">
                   <label className="new-land-banner-content" htmlFor="scan-land-name">
                     <MapPinned size={16} aria-hidden="true" />

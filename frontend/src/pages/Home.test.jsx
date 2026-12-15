@@ -87,12 +87,16 @@ describe('land entry workflows', () => {
   })
 
   test('homepage upload uses automatic land creation', async () => {
+    fetchLands.mockClear()
+    fetchLands.mockResolvedValue({ lands: [{ id: 7, name: null, scan_count: 1 }] })
     await click(button('Upload Image'))
     await click(button('Run Analysis'))
     expect(predictScan.mock.calls[0][0].has('land_id')).toBe(false)
     expect(createLand).not.toHaveBeenCalled()
+    expect(fetchLands).toHaveBeenCalledTimes(1)
     await click(button('View results now'))
     expect(container.textContent).toContain('Scan results')
+    expect(container.textContent).toContain('Name your new land')
   })
 
   test('existing lands still show both choices and retain the upload target after going back', async () => {

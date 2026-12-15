@@ -1,42 +1,7 @@
 import numpy as np
 
-def cluster_infected_points(points, threshold=2):
-    clusters = []
 
-    for p in points:
-        added = False
-        for cluster in clusters:
-            ref = cluster[0]
-
-            if (
-                abs(p["x"] - ref["x"]) < threshold
-                and abs(p["y"] - ref["y"]) < threshold
-            ):
-                cluster.append(p)
-                added = True
-                break
-
-        if not added:
-            clusters.append([p])
-
-    return clusters
-
-
-def get_cluster_centers(clusters):
-    centers = []
-
-    for cluster in clusters:
-        avg_x = sum(p["x"] for p in cluster) / len(cluster)
-        avg_y = sum(p["y"] for p in cluster) / len(cluster)
-
-        centers.append({"x": avg_x, "y": avg_y})
-
-    return centers
-
-
-def sample_environment(
-    grid_coords, infected_points, get_env_func, image_width, image_height
-):
+def sample_environment(grid_coords, get_env_func):
     grid_size = len(grid_coords)
     ci = grid_size // 2
     cj = grid_size // 2

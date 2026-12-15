@@ -36,11 +36,7 @@ def calculate_env_risk(env):
     return min(max(env_risk, 0), 1)
 
 
-def generate_risk_map(infected_points, width, height, env_grid, grid_size=6):
-
-    cell_h = max(1, height // grid_size)
-    cell_w = max(1, width // grid_size)
-
+def generate_risk_map(infected_points, width, height):
     y_coords, x_coords = np.meshgrid(np.arange(height), np.arange(width), indexing="ij")
 
     risk_map = np.zeros((height, width), dtype=np.float32)

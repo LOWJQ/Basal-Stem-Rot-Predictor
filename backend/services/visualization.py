@@ -4,9 +4,7 @@ import numpy as np
 import os
 
 
-def draw_heatmap(
-    image_path, risk_map, current_points, env_grid, output_path, week=None
-):
+def draw_heatmap(image_path, risk_map, current_points, output_path, week=None):
     img = cv2.imread(image_path)
 
     if img is None:
@@ -20,9 +18,7 @@ def draw_heatmap(
     return output_path
 
 
-def draw_heatmap_to_bytes(
-    image_path, risk_map, current_points, env_grid, week=None
-):
+def draw_heatmap_to_bytes(image_path, risk_map, current_points, week=None):
     """Same as draw_heatmap but returns JPEG bytes instead of writing a file.
     image_path may be None — in that case returns None.
     """
